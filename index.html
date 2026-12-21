@@ -354,7 +354,8 @@ $("open").onclick=()=>{
   $("err").textContent=fallo||(cerrado?msgCerrado():"");
   $("nm").focus();
 };
-
+$("send").onclick=()=>{
+  if(!valid())return;
   const pr=calcularPromos();
   let m="Hola, quiero hacer un pedido en Rebumbio:\n";
   for(const k in cart){
