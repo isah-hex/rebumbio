@@ -261,7 +261,7 @@ function calcularPromos(){
       if(n==="latte"&&esFrio)pool.latteFrio.push(entry);
     }
   }
-  if(!PROMOS_ACTIVAS)return{unidades,subtotal,descuento:0,total:subtotal,notas};
+  if(!PROMOS_ACTIVAS)return{unidades,subtotal,descuento:0,desc:0,total:subtotal,notas,promos:notas};
   const aplicarPares=(arr,precioPar,label)=>{
     const libres=arr.filter(x=>!x.used);
     const pares=Math.floor(libres.length/2);
@@ -284,7 +284,7 @@ function calcularPromos(){
   }
   if(combos>0)notas.push(`${combos}× Combo Chilaquiles + Latte frío ($110)`);
   const descuento=Math.min(subtotal,ahorro);
-  return{unidades,subtotal,descuento,total:subtotal-descuento,notas};
+  return{unidades,subtotal,descuento,desc:descuento,total:subtotal-descuento,notas,promos:notas};
 }
 
 function pintarMenu(menu){
