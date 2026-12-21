@@ -233,7 +233,7 @@ const choices={};
 function resOpc(k){const it=items[k];if(!it||!it.o)return "";const c={};(choices[k]||[]).slice(0,cart[k]).forEach(o=>{if(o)c[o]=(c[o]||0)+1});return Object.entries(c).map(([o,n])=>n+" "+o).join(", ")}
 function opcionesUI(k,L){const it=items[k];if(!it||!it.o)return;const a=choices[k]=(choices[k]||[]).slice(0,cart[k]);while(a.length<cart[k])a.push(null);
 for(let u=0;u<cart[k];u++){const fs=document.createElement("fieldset");fs.className="opc";fs.dataset.k=k;fs.dataset.u=u;const lg=document.createElement("legend");lg.textContent=(cart[k]>1?it.n+" "+(u+1)+": ":"")+"elige el tipo de "+it.ol;fs.appendChild(lg);
-it.o.forEach(o=>{const lb=document.createElement("label");lb.className="rad";const rd=document.createElement("input");rd.type="radio";rd.name="op"+k+"_"+u;rd.checked=a[u]===o;rd.onchange=()=>{a[u]=o;fs.classList.remove("miss");$("err").textContent=""};lb.append(rd," "+o);fs.appendChild(lb)});L.appendChild(fs)}}
+it.o.forEach(o=>{const lb=document.createElement("label");lb.className="rad";const rd=document.createElement("input");rd.type="radio";rd.name="op"+k+"_"+u;rd.checked=a[u]===o;rd.onchange=()=>{a[u]=o;fs.classList.remove("miss");$("err").textContent="";upd()};lb.append(rd," "+o);fs.appendChild(lb)});L.appendChild(fs)}}
 function faltaOpcion(){for(const k in cart){const it=items[k];if(!cart[k]||!it||!it.o)continue;const a=choices[k]||[];for(let u=0;u<cart[k];u++){if(!a[u]){const fs=document.querySelector(`.opc[data-k="${k}"][data-u="${u}"]`);if(fs){fs.classList.add("miss");fs.scrollIntoView({block:"center",behavior:"smooth"})}return "Por favor elige el tipo de "+it.ol+"."}}}return ""}
 const cart={},notes={};let cerrado=false;const $=id=>document.getElementById(id);const money=n=>"$"+n;
 const items=[];
@@ -378,11 +378,10 @@ $("send").onclick=()=>{
   if(nm)m+=`\nNombre: ${nm}`;
   if(nt)m+=`\nNotas: ${nt}`;
 
-  const url=`https://wa.me/${NEGOCIO.whatsapp}?text=${encodeURIComponent(m)}`;
-  const win=window.open(url,"_blank","noopener");
-  if(!win)window.location.href=url;
-
   try{guardar()}catch(e){console.error("Error al guardar pedido:",e)}
+  const url=`https://wa.me/${NEGOCIO.whatsapp}?text=${encodeURIComponent(m)}`;
+  const win=window.open(url,"_blank");
+  if(win){try{win.opener=null}catch(e){}}else{window.location.href=url}
   gracias();
 };
 const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
