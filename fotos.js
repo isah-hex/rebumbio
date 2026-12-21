@@ -6,6 +6,7 @@ const FOTOS={ /* "Categoría|Producto": "archivo" */
   "Frappés|Capuccino":"foto-cappuccino.jpeg",
   "Frappés|Cappuccino":"foto-cappuccino.jpeg",
   "Frappés|Flan":"foto-flan.jpeg",
+  "Smoothies|Dragon fruit/Chamoy":"Smoothie-Dragon-Fruit.jpeg",
   "Platillos|Chilaquiles verdes/rojos":"foto-chilaquiles.jpeg"
 };
 const css=document.createElement("style");
