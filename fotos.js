@@ -5,7 +5,6 @@ const FOTOS={ /* "Categoría|Producto": "archivo" */
   "Frappés|Moka":"foto-moka.jpeg",
   "Frappés|Capuccino":"foto-cappuccino.jpeg",
   "Frappés|Cappuccino":"foto-cappuccino.jpeg",
-  "Smoothie|Dragon fruit/Chamoy":"Smoothie-Dragon-Fruit.jpeg"
   "Frappés|Flan":"foto-flan.jpeg",
   "Platillos|Chilaquiles verdes/rojos":"foto-chilaquiles.jpeg"
 };
