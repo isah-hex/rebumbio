@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rebumbio - Panel del personal</title>
+<style>
+:root{--bg:#F5F8F0;--s:#fff;--ink:#1F2E1B;--mut:#5B6B55;--g:#3F5F32;--sage:#C9D8B6;--line:#D8E2CB;--on:#fff;--warn:#B3261E;--amb:#8A5A00}
+@media(prefers-color-scheme:dark){:root{--bg:#141C12;--s:#1D2819;--ink:#EAF1E2;--mut:#A5B79A;--g:#8DB574;--sage:#2D3F27;--line:#2E3D29;--on:#10190E;--warn:#F2877C;--amb:#E6B450}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+[hidden]{display:none!important}.w{max-width:900px;margin:0 auto;padding:16px}
+h1,h2{margin:0 0 10px}input,select,button{font:inherit}
+input,select{padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--s);color:var(--ink);max-width:100%}
+button{background:var(--g);color:var(--on);border:0;border-radius:999px;padding:9px 16px;font-weight:600;cursor:pointer}
+button.alt{background:transparent;color:var(--g);border:1.5px solid var(--g)}button.bad{background:transparent;color:var(--warn);border:1.5px solid var(--warn);padding:5px 10px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}nav button[aria-pressed=false]{background:var(--s);color:var(--ink);border:1.5px solid var(--line)}
+.card{background:var(--s);border:1.5px solid var(--line);border-left:6px solid var(--g);border-radius:14px;padding:12px 14px;margin-bottom:10px;display:grid;gap:4px}
+.e-nuevo{border-left-color:var(--warn)}.e-preparando,.e-en_camino{border-left-color:var(--amb)}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}.mut{color:var(--mut)}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:middle}
+.tw{overflow-x:auto}.bad-t{color:var(--warn);font-weight:700}.amb-t{color:var(--amb);font-weight:700}
+.chip{display:inline-flex;gap:6px;align-items:center;background:var(--sage);border-radius:999px;padding:4px 6px 4px 12px;margin:3px}
+.chip button{padding:0 8px;background:transparent;color:var(--ink)}
+#login{max-width:340px;margin:12vh auto;padding:16px;display:grid;gap:10px}
+</style></head><body>
+<div id="login"><h1>Rebumbio</h1><p class="mut">Acceso del personal</p>
+<form id="lf" style="display:grid;gap:10px"><input id="em" type="email" placeholder="Correo" autocomplete="username" required><input id="pw" type="password" placeholder="Contraseña" autocomplete="current-password" required><button>Entrar</button></form>
+<p id="le" role="alert" style="color:var(--warn);margin:0"></p></div>
+<div id="app" class="w" hidden>
+<div class="row"><h1>Panel Rebumbio</h1><div><span id="who" class="mut"></span> <button class="alt" id="snd" type="button"></button> <button class="alt" id="out">Salir</button></div></div>
+<nav id="tabs"><button data-t="ped">Pedidos <span id="pc"></span></button><button data-t="inv">Inventario</button><button data-t="tie">Tienda</button><button data-t="rep">Ventas</button><button data-t="men">Menú</button></nav>
+<section id="ped"><div id="plist"></div></section>
+<section id="inv" hidden>
+<div class="row" style="margin-bottom:10px"><input id="bq" type="search" placeholder="Buscar producto"><label><input id="bv" type="checkbox"> Solo caducados y por vencer</label></div>
+<form id="af" class="row" style="justify-content:flex-start;margin-bottom:10px"><input id="ac" list="cats" placeholder="Categoría" required><datalist id="cats"></datalist><input id="an" placeholder="Producto" required><input id="ae" placeholder="Existencia"><input id="ad" type="date"><button>Agregar</button></form>
+<div class="tw"><table><thead><tr><th>Categoría</th><th>Producto</th><th>Existencia</th><th>Vence</th><th>Estado</th><th></th></tr></thead><tbody id="ib"></tbody></table></div></section>
+<section id="tie" hidden>
+<div class="card"><label><input id="t1" type="checkbox"> Recibiendo pedidos hoy (abierto)</label><label><input id="t2" type="checkbox"> Horario de vacaciones (4:30 p. m.)</label></div>
+<h2>Productos agotados</h2><form id="gf" class="row" style="justify-content:flex-start"><input id="gn" list="mn" placeholder="Producto del menú" required><datalist id="mn"></datalist><button>Marcar agotado</button></form><div id="gl"></div></section>
+<section id="rep" hidden><div id="rbox"></div></section>
+<section id="men" hidden><div id="mbox"></div></section>
+</div>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const MENU_NOMBRES=["Burritas (orden de 2)", "Banderilla", "Cuernito", "Hot dog", "Croissant de jamón y queso", "Hamburguesa", "Chilaquiles verdes/rojos", "Espagueti rojo", "Espagueti verde", "Ensalada rusa", "Ensalada César", "Sándwich Fit", "Sándwich Parmesano", "Ciabatta de carne a la boloñesa", "Ciabatta de pollo empanizado", "Burrito de pollo/boloñesa/asado","Americano caliente", "Americano frío", "Arroz con leche", "Cappuccino", "Capuccino", "Caramel Latte", "Caramelo", "Carlos V", "Chai", "Chai Latte", "Chocolate blanco", "Chocomenta", "Coco Sunset", "Cold brew", "Crema chantillí", "Dirty Chai", "Dragon fruit/Chamoy", "Elote", "Flan", "Frapuccino", "Fresa", "Fresa-Coco", "Fresa/Chamoy", "Fresas con crema", "Horchata Latte", "Latte", "Latte español", "Leche deslactosada", "Leche vegetal (coco, almendra)", "Lotus", "Mamut", "Mango/Chamoy", "Maracuyá/Chamoy", "Matcha", "Matcha Latte", "Mazapán", "Mazapán Latte", "Mazapán con Nutella", "Moka", "Moka Latte", "Nutella", "Nutella con fresa", "Oreo", "Oreo Latte", "Oreo con Nutella", "Pay de limón", "Pink Lemon Pop", "Piña colada", "Popote", "Red Velvet", "Sandy Twist", "Skwinkles", "Soda italiana con perlas explosivas", "Sweet Spark", "Taro", "Taro Latte", "Té tailandés", "Té de frutos rojos", "Té de hierbabuena", "Té de manzanilla", "Té de matcha vainilla", "Té verde tailandés"];
+const sb=supabase.createClient(SB_URL,SB_KEY),$=id=>document.getElementById(id);
+function el(t,a={},...k){const e=document.createElement(t);for(const x in a){if(x==="class")e.className=a[x];else if(x.startsWith("on"))e[x]=a[x];else e.setAttribute(x,a[x])}k.flat().forEach(c=>e.append(c));return e}
+let perfil=null;
+$("lf").onsubmit=async ev=>{ev.preventDefault();$("le").textContent="";const{data,error}=await sb.auth.signInWithPassword({email:$("em").value.trim(),password:$("pw").value});if(error){$("le").textContent=/Invalid login/i.test(error.message)?"Correo o contraseña incorrectos.":"Error: "+error.message;return}entrar(data.user)};
+async function entrar(u){const{data,error:pe}=await sb.from("perfiles").select("nombre,rol").eq("id",u.id).maybeSingle();if(pe){$("le").textContent="Error: "+pe.message;return}if(!data){await sb.auth.signOut();$("le").textContent="Tu usuario aún no tiene permiso. Pide al administrador que te dé de alta.";return}perfil=data;$("login").hidden=true;$("app").hidden=false;$("who").textContent=(data.nombre||u.email)+" ("+data.rol+")";iniciar()}
+$("out").onclick=async()=>{await sb.auth.signOut();location.reload()};
+sb.auth.getSession().then(({data})=>{if(data.session)entrar(data.session.user)});
+function tab(t){["ped","inv","tie","rep","men"].forEach(x=>$(x).hidden=x!==t);document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===t))}
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>tab(b.dataset.t));
+function iniciar(){tab("ped");MENU_NOMBRES.forEach(n=>$("mn").append(el("option",{value:n})));cargarPedidos();cargarInv();cargarTienda();
+sb.channel("rb").on("postgres_changes",{event:"*",schema:"public",table:"pedidos"},ev=>{cargarPedidos();if(ev.eventType==="INSERT"){beep();avisoTitulo()}}).on("postgres_changes",{event:"*",schema:"public",table:"menu_agotados"},cargarTienda).subscribe()}
+/* Sonido de pedido nuevo */
+let audioCtx=null,sonido=localStorage.getItem("rb_sonido")!=="0";
+function ctx(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==="suspended")audioCtx.resume();return audioCtx}
+function beep(){if(!sonido)return;try{const c=ctx();[0,.3,.6,.9].forEach((d,i)=>{const o=c.createOscillator(),g=c.createGain();o.type="sine";o.frequency.value=i%2?1046:784;const s=c.currentTime+d;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.5,s+.03);g.gain.exponentialRampToValueAtTime(.0001,s+.25);o.connect(g);g.connect(c.destination);o.start(s);o.stop(s+.28)})}catch(e){}}
+function pintarSnd(){$("snd").textContent=sonido?"Sonido: sí":"Sonido: no"}
+$("snd").onclick=()=>{sonido=!sonido;localStorage.setItem("rb_sonido",sonido?"1":"0");pintarSnd();if(sonido)beep()};
+pintarSnd();
+document.addEventListener("click",()=>{if(sonido)ctx()},{once:true});
+let tOrig=document.title;
+function avisoTitulo(){if(document.hidden||!document.hasFocus())document.title="(Nuevo pedido) "+tOrig}
+addEventListener("focus",()=>{document.title=tOrig});
+/* Pedidos */
+async function cargarPedidos(){const{data,error}=await sb.from("pedidos").select("*").in("estado",["nuevo","preparando","listo","en_camino"]).order("creado");const box=$("plist");box.replaceChildren();if(error){box.append("No se pudieron cargar los pedidos.");return}
+$("pc").textContent=data.length?"("+data.length+")":"";if(!data.length){box.append(el("p",{class:"mut"},"No hay pedidos pendientes."));return}
+data.forEach(p=>{const hora=new Date(p.creado).toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit"});const dom=p.tipo==="domicilio";const sig=(dom?{nuevo:["preparando","Empezar"],preparando:["listo","Listo"],listo:["en_camino","Salió a entregar (avisar por WhatsApp)"],en_camino:["entregado","Entregado"]}:{nuevo:["preparando","Empezar"],preparando:["listo","Listo y avisar por WhatsApp"],listo:["entregado","Entregado"]})[p.estado];
+box.append(el("div",{class:"card e-"+p.estado},el("div",{class:"row"},el("b",{},({domicilio:"A domicilio",llevar:"Para llevar",mesa:"Comer aquí"})[p.tipo]+": "+(p.cliente||"sin nombre")),el("span",{class:"mut"},hora+" · "+p.estado.replace("_"," "))),
+...(p.items||[]).map(i=>el("div",{},i.c+" × "+i.n+(i.opc?" ["+i.opc+"]":"")+(i.nota?"  → "+i.nota:""))),
+p.direccion?el("div",{},"Dirección: "+p.direccion):"",p.referencias?el("div",{},"Referencias: "+p.referencias):"",p.telefono?el("div",{class:"mut"},"WhatsApp: "+p.telefono):"",el("div",{class:"mut"},"Pago: "+(p.pago||"")+(p.notas?" · Notas: "+p.notas:"")),
+el("div",{class:"row"},el("b",{},"Total $"+p.total),el("span",{},el("button",{onclick:()=>avanzar(p,sig[0])},sig[1])," ",(dom&&p.estado==="listo")?el("button",{class:"alt",onclick:()=>repartidor(p)},"Mandar al repartidor"):""," ",el("button",{class:"bad",onclick:()=>{if(confirm("¿Cancelar este pedido?"))estado(p.id,"cancelado")}},"Cancelar")))))})}
+function wa(p){const d=(p.telefono||"").replace(/\D/g,"");return d.length===10?"52"+d:d.length>=12?d:""}
+function avisoWA(p,e){const n=wa(p),nom=p.cliente?" "+p.cliente:"";let m;
+if(e==="listo"&&p.tipo!=="domicilio")m="Hola"+nom+", tu pedido de Rebumbio ya está listo, puedes pasar por él. ¡Gracias por tu preferencia!";
+else if(e==="en_camino")m="Hola"+nom+", tu pedido de Rebumbio ya va en camino. ¡Gracias por tu preferencia!";
+else return;
+if(n)window.open("https://wa.me/"+n+"?text="+encodeURIComponent(m),"_blank");else alert("Este pedido no trae número de WhatsApp. Avisa al cliente por otro medio.")}
+function avanzar(p,e){avisoWA(p,e);estado(p.id,e)}
+function repartidor(p){let m="Entrega Rebumbio\nCliente: "+(p.cliente||"sin nombre")+"\nTel: "+(p.telefono||"-")+"\nDirección: "+(p.direccion||"-");if(p.referencias)m+="\nReferencias: "+p.referencias;
+m+="\n"+(p.items||[]).map(i=>i.c+" × "+i.n+(i.opc?" ["+i.opc+"]":"")).join("\n");
+m+="\n"+(p.pago==="Efectivo"?"COBRAR $"+p.total+" en efectivo":"Pagado por transferencia (total $"+p.total+")");
+const d=(typeof REPARTIDOR!=="undefined"?String(REPARTIDOR):"").replace(/\D/g,"");const n=d.length===10?"52"+d:d;window.open("https://wa.me/"+n+"?text="+encodeURIComponent(m),"_blank")}
+async function estado(id,e){const{error}=await sb.from("pedidos").update({estado:e}).eq("id",id);if(error)alert("No se pudo actualizar.");cargarPedidos()}
+/* Inventario */
+let PROD=[];
+async function cargarInv(){const{data,error}=await sb.from("productos").select("*").order("categoria").order("fecha_vencimiento",{nullsFirst:false});if(error){alert("No se pudo cargar el inventario.");return}PROD=data;
+$("cats").replaceChildren(...[...new Set(data.map(p=>p.categoria))].map(c=>el("option",{value:c})));pintarInv()}
+const norm=s=>(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+function dias(f){if(!f)return null;const h=new Date();h.setHours(0,0,0,0);return Math.round((new Date(f+"T00:00:00")-h)/864e5)}
+function pintarInv(){const q=norm($("bq").value),v=$("bv").checked,tb=$("ib");tb.replaceChildren();
+PROD.forEach(p=>{const d=dias(p.fecha_vencimiento);if(q&&!norm(p.nombre+" "+p.categoria).includes(q))return;if(v&&!(d!==null&&d<=60))return;
+const est=d===null?el("span",{class:"mut"},"Sin fecha"):d<0?el("span",{class:"bad-t"},"Caducado"):d<=60?el("span",{class:"amb-t"},"Vence en "+d+" d"):el("span",{},"Vigente");
+const ex=el("input",{value:p.existencia||"",size:14,"aria-label":"Existencia"});ex.onchange=()=>guardar(p.id,{existencia:ex.value.trim()||null});
+const fe=el("input",{type:"date",value:p.fecha_vencimiento||"","aria-label":"Fecha de vencimiento"});fe.onchange=async()=>{await guardar(p.id,{fecha_vencimiento:fe.value||null});cargarInv()};
+tb.append(el("tr",{},el("td",{},p.categoria),el("td",{},p.nombre),el("td",{},ex),el("td",{},fe),el("td",{},est),el("td",{},perfil.rol==="admin"?el("button",{class:"bad",onclick:async()=>{if(confirm("¿Borrar "+p.nombre+"?")){await sb.from("productos").delete().eq("id",p.id);cargarInv()}}},"Borrar"):"")))})}
+async function guardar(id,c){const{error}=await sb.from("productos").update(c).eq("id",id);if(error)alert("No se pudo guardar el cambio.")}
+$("bq").oninput=pintarInv;$("bv").onchange=pintarInv;
+$("af").onsubmit=async ev=>{ev.preventDefault();const{error}=await sb.from("productos").insert({categoria:$("ac").value.trim(),nombre:$("an").value.trim(),existencia:$("ae").value.trim()||null,fecha_vencimiento:$("ad").value||null});if(error){alert("No se pudo agregar.");return}$("af").reset();cargarInv()};
+/* Tienda */
+async function cargarTienda(){const[t,a]=await Promise.all([sb.from("tienda").select("*").eq("id",1).single(),sb.from("menu_agotados").select("nombre").order("nombre")]);
+if(t.data){$("t1").checked=t.data.abierto;$("t2").checked=t.data.vacaciones}
+const gl=$("gl");gl.replaceChildren();(a.data||[]).forEach(x=>gl.append(el("span",{class:"chip"},x.nombre,el("button",{"aria-label":"Quitar "+x.nombre,onclick:async()=>{await sb.from("menu_agotados").delete().eq("nombre",x.nombre);cargarTienda()}},"×"))));if(!(a.data||[]).length)gl.append(el("p",{class:"mut"},"Nada agotado."))}
+["t1","t2"].forEach(id=>$(id).onchange=async()=>{const{error}=await sb.from("tienda").update({abierto:$("t1").checked,vacaciones:$("t2").checked}).eq("id",1);if(error)alert("No se pudo guardar.")});
+$("gf").onsubmit=async ev=>{ev.preventDefault();const n=$("gn").value.trim();if(!MENU_NOMBRES.includes(n)){alert("Elige un producto de la lista, escrito igual que en el menú.");return}await sb.from("menu_agotados").upsert({nombre:n});$("gf").reset();cargarTienda()};
+</script>
+<script src="reporte.js"></script>
+<script src="menu.js"></script>
+</body></html>
