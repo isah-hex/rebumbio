@@ -6,9 +6,7 @@ const FOTOS={ /* "Categoría|Producto": "archivo" */
   "Frappés|Capuccino":"foto-cappuccino.jpeg",
   "Frappés|Cappuccino":"foto-cappuccino.jpeg",
   "Frappés|Flan":"foto-flan.jpeg",
-  "Smoothies|Dragon fruit/Chamoy":"Smoothie-Dragon-Fruit.jpeg",
-  "Platillos|Chilaquiles verdes/rojos":"Chilaquiles%20verdes.jpeg",
-  "Platillos|Chilaquiles Rojos/Verdes":"Chilaquiles%20verdes.jpeg"
+  "Smoothies|Dragon fruit/Chamoy":"Smoothie-Dragon-Fruit.jpeg"
 };
 const css=document.createElement("style");
 css.textContent=".foto{flex:none;width:64px;height:64px;padding:0;border:0;border-radius:14px;overflow:hidden;cursor:pointer;background:var(--sage)}.foto img{width:100%;height:100%;object-fit:cover;display:block}#grande{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;padding:18px;border:0;cursor:pointer}#grande img{max-width:100%;max-height:100%;border-radius:18px}";
