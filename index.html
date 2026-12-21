@@ -144,23 +144,24 @@ footer{padding:26px 0 10px;color:var(--muted);font-size:14px;text-align:center}
 <script>
 /* ===== DATOS DEL NEGOCIO: edita aquí ===== */
 const NEGOCIO={
-  whatsapp:"529991591504",            // número con lada de país, sin + ni espacios
+  whatsapp:"529991591504",
   direccion:"Calle 72 #440A x 47 y 49 Col. Centro Mérida, Yucatán",
   agotados:[],
-  envios:[],                           // ej. [{z:"Centro",p:25},{z:"Norte",p:40}]. Vacío = el costo de envío se confirma por WhatsApp
-  envioGratisDesde:0,                  // compra mínima para envío gratis (0 = nunca es gratis)                         // nombres exactos de productos agotados, ej. ["Flan","Lotus"]
-  vacaciones:true,                     // true = horario de vacaciones; cámbialo a false al regresar a clases
+  envios:[],
+  envioGratisDesde:0,
+  vacaciones:true,
   horarios:{vac:{txt:"7:30 a. m. a 4:30 p. m.",a:7.5,c:16.5,cierre:"4:30 p. m."},normal:{txt:"7:30 a. m. a 8:00 p. m.",a:7.5,c:20,cierre:"8:00 p. m."}},
   transferencia:{clabe:"722 969 010 265 864 393",beneficiario:"María José Pérez",banco:"Mercado Pago W."},
-  instagram:""                         // ej. "https://instagram.com/tu_cuenta"
+  instagram:""
 };
+const PROMOS_ACTIVAS=true;
 /* ========================================= */
 const MENU=[
 {c:"Lattes",s:"Fríos o calientes. Llevan leche deslactosada; si la quieres vegetal, agrégala en Extras.",i:[["Latte",60],["Moka Latte",65],["Chai Latte",65],["Caramel Latte",70],["Taro Latte",70],["Mazapán Latte",70],["Oreo Latte",70],["Horchata Latte",70],["Latte español",70],["Té tailandés",70],["Té verde tailandés",70],["Matcha Latte",75]]},
 {c:"Café",i:[["Americano caliente",35],["Americano frío",40],["Cold brew",60],["Dirty Chai",70]]},
 {c:"Té",i:[["Té de manzanilla",35],["Té de frutos rojos",35],["Té de hierbabuena",35],["Té de matcha vainilla",45]]},
 {c:"Sodas",i:[["Soda italiana con perlas explosivas","manzana verde o mora azul",55],["Sandy Twist","piña, fresa, soda y leche",60],["Sweet Spark","manzana verde, soda y cold foam de fresa",60],["Pink Lemon Pop","limonada, soda y fresa",60],["Coco Sunset","coco, fresa, piña, soda y leche",60]]},
-{c:"Frappés",i:[["Moka",60],["Frapuccino",60],["Capuccino",60],["Oreo",70],["Mamut",70],["Nutella",70],["Caramelo",70],["Red Velvet",70],["Chai",70],["Taro",70],["Flan",70],["Arroz con leche",70],["Carlos V",70],["Piña colada",75],["Chocomenta",75],["Fresas con crema",75],["Fresa-Coco",75],["Mazapán",75],["Matcha",75],["Nutella con fresa",80],["Mazapán con Nutella",80],["Chocolate blanco",80],["Pay de limón",85],["Oreo con Nutella",85],["Lotus",85]]},
+{c:"Frappés",i:[["Moka",60],["Frapuccino",60],["Cappuccino",60],["Oreo",70],["Mamut",70],["Nutella",70],["Caramelo",70],["Red Velvet",70],["Chai",70],["Taro",70],["Flan",70],["Arroz con leche",70],["Carlos V",70],["Piña colada",75],["Chocomenta",75],["Fresas con crema",75],["Fresa-Coco",75],["Mazapán",75],["Matcha",75],["Nutella con fresa",80],["Mazapán con Nutella",80],["Chocolate blanco",80],["Pay de limón",85],["Oreo con Nutella",85],["Lotus",85]]},
 {c:"Malteadas",i:[["Elote",90],["Fresa",90],["Oreo",90],["Cappuccino",90],["Caramelo",90]]},
 {c:"Smoothies",i:[["Fresa/Chamoy",70],["Mango/Chamoy",70],["Dragon fruit/Chamoy",70],["Maracuyá/Chamoy",70],["Skwinkles",75]]},
 {c:"Antojos",k:"alimento",s:"Comida rápida para cualquier hora",i:[["Burritas (orden de 2)","Tortillas de harina rellenas de jamón y queso. Salsa verde y crema opcionales.",24],["Banderilla","De pollo capeada con harina y un toque de miel.",30],["Cuernito","Pan recién horneado relleno de jamón y queso.",35],["Hot dog","Salchicha de pavo con cebolla caramelizada.",35],["Croissant de jamón y queso","Relleno de jamón de pavo y queso manchego fundido.",40],["Hamburguesa","Pollo o res a la parrilla con queso americano, jamón, pepinillos y mostaza. Eliges pollo o res al pedir.",45]]},
@@ -168,7 +169,28 @@ const MENU=[
 {c:"Sándwiches y ciabattas",k:"alimento",s:"Los marcados con papas las incluyen. Extra queso en Extras.",i:[["Sándwich Fit","Pan multigrano de masa madre con jamón de pavo, queso panela y lechuga.",50],["Sándwich Parmesano","Pan de masa madre con jamón, pollo empanizado, lechuga y cuatro quesos. Con papas.",60],["Ciabatta de carne a la boloñesa","Albóndigas de res en salsa boloñesa. Con papas. Preparación: 15 min.",65],["Ciabatta de pollo empanizado","Pollo empanizado con tomate y lechuga. Con papas. Preparación: 15 min.",65],["Burrito de pollo/boloñesa/asado","Eliges pollo empanizado, boloñesa o asado al pedir. Con frijoles, cuatro quesos y guacamole. Con papas.",70]]},
 {c:"Extras",k:"extra",s:"La leche deslactosada es solo para frappés. La vegetal aplica en frappés y lattes.",i:[["Popote",5],["Extra queso para ciabattas",10],["Crema chantillí",10],["Leche deslactosada","solo frappés",5],["Leche vegetal (coco, almendra)","frappés y lattes",15]]}
 ];
-const OPC={"Hamburguesa":{ol:"carne",o:["Pollo","Res"]},"Burrito de pollo/boloñesa/asado":{ol:"carne",o:["Pollo empanizado","Boloñesa","Asado"]},"Chilaquiles verdes/rojos":{ol:"salsa",o:["Verdes","Rojos"]}};
+const OPC={
+  "Hamburguesa":{ol:"carne",o:["Pollo","Res"]},
+  "Burrito de pollo/boloñesa/asado":{ol:"carne",o:["Pollo empanizado","Boloñesa","Asado"]},
+  "Chilaquiles verdes/rojos":{ol:"salsa",o:["Verdes","Rojos"]},
+  "Latte":{ol:"temperatura",o:["Frío","Caliente"]},
+  "Moka Latte":{ol:"temperatura",o:["Frío","Caliente"]},
+  "Chai Latte":{ol:"temperatura",o:["Frío","Caliente"]},
+  "Caramel Latte":{ol:"temperatura",o:["Frío","Caliente"]},
+  "Taro Latte":{ol:"temperatura",o:["Frío","Caliente"]},
+  "Mazapán Latte":{ol:"temperatura",o:["Frío","Caliente"]},
+  "Oreo Latte":{ol:"temperatura",o:["Frío","Caliente"]},
+  "Horchata Latte":{ol:"temperatura",o:["Frío","Caliente"]},
+  "Latte español":{ol:"temperatura",o:["Frío","Caliente"]},
+  "Matcha Latte":{ol:"temperatura",o:["Frío","Caliente"]},
+  "Cappuccino Latte":{ol:"temperatura",o:["Frío","Caliente"]},
+  "Té de manzanilla":{ol:"temperatura",o:["Frío","Caliente"]},
+  "Té de frutos rojos":{ol:"temperatura",o:["Frío","Caliente"]},
+  "Té de hierbabuena":{ol:"temperatura",o:["Frío","Caliente"]},
+  "Té de matcha vainilla":{ol:"temperatura",o:["Frío","Caliente"]},
+  "Té tailandés":{ol:"temperatura",o:["Frío","Caliente"]},
+  "Té verde tailandés":{ol:"temperatura",o:["Frío","Caliente"]}
+};
 const choices={};
 function resOpc(k){const it=items[k];if(!it.o)return "";const c={};(choices[k]||[]).slice(0,cart[k]).forEach(o=>{if(o)c[o]=(c[o]||0)+1});return Object.entries(c).map(([o,n])=>n+" "+o).join(", ")}
 function opcionesUI(k,L){const it=items[k];if(!it.o)return;const a=choices[k]=(choices[k]||[]).slice(0,cart[k]);while(a.length<cart[k])a.push(null);
@@ -178,8 +200,55 @@ function faltaOpcion(){for(const k in cart){const it=items[k];if(!cart[k]||!it.o
 const cart={},notes={};let cerrado=false;const $=id=>document.getElementById(id);const money=n=>"$"+n;
 const items=[];
 const menuEl=$("menu"),tabs=$("tabs");
-/* El texto viene de la base de datos: se limpia antes de ponerlo en la página */
 const esc=t=>String(t).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const normPromo=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim();
+
+function calcularPromos(){
+  let unidades=0,subtotal=0,ahorro=0;
+  const notas=[];
+  const pool={taroFrappe:[],mokaCapFrappe:[],mokaCapLatteFrio:[],chilaquiles:[],latteFrio:[]};
+  for(const k in cart){
+    const c=cart[k]||0;if(!c)continue;
+    const it=items[k];if(!it)continue;
+    unidades+=c;subtotal+=c*it.p;
+    const n=normPromo(it.n),cat=normPromo(it.key.split("|")[0]||"");
+    const ops=(choices[k]||[]).slice(0,c);
+    for(let i=0;i<c;i++){
+      const entry={k:Number(k),p:Number(it.p),n:it.n,used:false};
+      const esFrio=normPromo(ops[i])==="frio";
+      if(n==="taro"&&cat.includes("frappe"))pool.taroFrappe.push(entry);
+      if((n==="moka"||n==="cappuccino"||n==="capuccino")&&cat.includes("frappe"))pool.mokaCapFrappe.push(entry);
+      if((n==="moka latte"||n==="cappuccino latte"||n==="capuccino latte")&&esFrio)pool.mokaCapLatteFrio.push(entry);
+      if(n.startsWith("chilaquiles"))pool.chilaquiles.push(entry);
+      if(n==="latte"&&esFrio)pool.latteFrio.push(entry);
+    }
+  }
+  if(!PROMOS_ACTIVAS)return{unidades,subtotal,descuento:0,total:subtotal,notas};
+  const aplicarPares=(arr,precioPar,label)=>{
+    const libres=arr.filter(x=>!x.used);
+    const pares=Math.floor(libres.length/2);
+    for(let p=0;p<pares;p++){
+      const a=libres[p*2],b=libres[p*2+1];
+      a.used=true;b.used=true;
+      ahorro+=Math.max(0,(a.p+b.p)-precioPar);
+    }
+    if(pares>0)notas.push(`${pares}× ${label} ($${precioPar})`);
+  };
+  aplicarPares(pool.taroFrappe,120,"2 Frappés Taro");
+  aplicarPares(pool.mokaCapFrappe,100,"2 Frappés Moka/Cappuccino");
+  aplicarPares(pool.mokaCapLatteFrio,100,"2 Lattes fríos Moka/Cappuccino");
+  const chilLibres=pool.chilaquiles.filter(x=>!x.used);
+  const latteLibres=pool.latteFrio.filter(x=>!x.used);
+  const combos=Math.min(chilLibres.length,latteLibres.length);
+  for(let i=0;i<combos;i++){
+    chilLibres[i].used=true;latteLibres[i].used=true;
+    ahorro+=Math.max(0,(chilLibres[i].p+latteLibres[i].p)-110);
+  }
+  if(combos>0)notas.push(`${combos}× Combo Chilaquiles + Latte frío ($110)`);
+  const descuento=Math.min(subtotal,ahorro);
+  return{unidades,subtotal,descuento,total:subtotal-descuento,notas};
+}
+
 function pintarMenu(menu){
 items.length=0;menuEl.replaceChildren();tabs.replaceChildren();
 menu.forEach((g,gi)=>{
@@ -206,10 +275,11 @@ menuEl.addEventListener("click",e=>{
 function chg(id,d){cart[id]=Math.max(0,(cart[id]||0)+d);$("q"+id).textContent=cart[id];if(d>0){const q=$("q"+id);q.classList.remove("pop");void q.offsetWidth;q.classList.add("pop");avisar(items[id].n+" agregado")}marcar(id);upd();if(d>0){const b=$("bar");b.classList.remove("salta");void b.offsetWidth;b.classList.add("salta")}}
 function marcar(id){const q=$("q"+id);if(q)q.closest(".item").classList.toggle("sel",cart[id]>0)}
 let tAviso;function avisar(t){const a=$("aviso");a.textContent="✓ "+t;a.classList.add("on");clearTimeout(tAviso);tAviso=setTimeout(()=>a.classList.remove("on"),1400)}
-function totals(){let n=0,t=0;for(const k in cart){n+=cart[k];t+=cart[k]*items[k].p}return{n,t}}
+function totals(){const p=calcularPromos();return{n:p.unidades,t:p.total,sub:p.subtotal,desc:p.descuento,promos:p.notas}}
 function upd(){
-  const{n,t}=totals();$("bar").classList.toggle("on",n>0);
-  $("cnt").textContent=n+(n===1?" producto":" productos");$("sum").textContent="Subtotal "+money(t);
+  const{n,t,desc}=totals();$("bar").classList.toggle("on",n>0);
+  $("cnt").textContent=n+(n===1?" producto":" productos");
+  $("sum").textContent="Total "+money(t)+(desc>0?" (ahorro -"+money(desc)+")":"");
   if($("panel").classList.contains("on"))render();
 }
 function render(){
@@ -217,6 +287,8 @@ function render(){
   for(const k in cart){if(!cart[k])continue;
     const r=document.createElement("div");r.className="line";
     r.innerHTML=`<span>${cart[k]} × ${esc(items[k].n)}</span><span>${money(cart[k]*items[k].p)}</span>`;L.appendChild(r);opcionesUI(k,L);const n=document.createElement("input");n.className="inote";n.placeholder={bebida:"Nota para esta bebida (sin hielo, para Ana…)",alimento:"Nota para este alimento (sin cebolla, para Ana…)",extra:"Nota para este extra"}[items[k].k];n.setAttribute("aria-label","Nota para "+items[k].n);n.value=notes[k]||"";n.oninput=()=>{notes[k]=n.value};L.appendChild(n);}
+  const pr=calcularPromos();
+  if(pr.promos.length){const p=document.createElement("div");p.className="line";p.innerHTML=`<span>Promos: ${esc(pr.promos.join(", "))}</span><span>-${money(pr.desc)}</span>`;L.appendChild(p)}
   pintarTotal();
   if(!totals().n){$("panel").classList.remove("on")}
 }
@@ -225,14 +297,15 @@ $("close").onclick=()=>$("panel").classList.remove("on");
 $("panel").addEventListener("click",e=>{if(e.target.id==="panel")$("panel").classList.remove("on")});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")$("panel").classList.remove("on")});
 $("send").onclick=()=>{if(!valid())return;
+  const pr=calcularPromos();
   let m="Hola, quiero hacer un pedido en Rebumbio:\n";
   for(const k in cart){if(cart[k])m+=`• ${cart[k]} × ${items[k].n} (${money(cart[k]*items[k].p)})\n`+(resOpc(k)?`   ↳ ${resOpc(k)}\n`:"")+((notes[k]||"").trim()?`   ↳ Nota: ${notes[k].trim()}\n`:"")}
-  m+=(envio().txt?envio().txt+"\n":"")+`Total: ${money(totals().t+envio().p)}`;
+  if(pr.promos.length)m+=`Promos aplicadas: ${pr.promos.join(", ")} (-${money(pr.desc)})\n`;
+  m+=(envio().txt?envio().txt+"\n":"")+`Total: ${money(pr.total+envio().p)}`;
   const nm=$("nm").value.trim(),nt=$("nt").value.trim();
   m+=extra();if(nm)m+=`\nNombre: ${nm}`;if(nt)m+=`\nNotas: ${nt}`;
   guardar();window.open(`https://wa.me/${NEGOCIO.whatsapp}?text=${encodeURIComponent(m)}`,"_blank");gracias();
 };
-/* buscador, tipo de pedido y mesa por QR */
 const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 $("q").oninput=()=>{const v=norm($("q").value.trim());document.querySelectorAll(".item").forEach(r=>{r.hidden=!!v&&!norm(r.textContent).includes(v)});document.querySelectorAll("#menu section").forEach(s=>{s.hidden=![...s.querySelectorAll(".item")].some(r=>!r.hidden)})};
 function sync(){const t=$("ty").value;$("fd").hidden=t!=="domicilio";$("tr").hidden=$("py").value!=="Transferencia";$("err").textContent="";pintarTotal()}
@@ -240,7 +313,6 @@ $("ty").onchange=sync;$("py").onchange=sync;
 sync();
 function valid(){const t=$("ty").value;let e=cerrado?msgCerrado():"";if(!e&&t==="domicilio"&&!$("ad").value.trim())e="Escribe la dirección de entrega.";if(!e&&t==="domicilio"&&NEGOCIO.envios.length&&!$("zn").value)e="Por favor elige tu zona de entrega.";if(!e&&tel().length!==10)e="Escribe tu número de WhatsApp a 10 dígitos para avisarte cuando esté listo.";if(!e)e=faltaOpcion();$("err").textContent=e;return !e}
 function extra(){const t=$("ty").value;let x="\nTipo: "+({mesa:"Comer en la cafetería",llevar:"Para llevar",domicilio:"A domicilio"})[t];if(t==="domicilio"){x+="\nDirección: "+$("ad").value.trim();if($("rf").value.trim())x+="\nReferencias: "+$("rf").value.trim();if(NEGOCIO.envios.length)x+="\nZona: "+$("zn").value}return x+"\nPago: "+$("py").value+($("py").value==="Transferencia"?" (enviaré mi comprobante)":"")}
-/* info */
 const set=(id,v,ph)=>{const e=$(id);e.textContent=v;if(ph)e.className="todo"};
 set("addr",NEGOCIO.direccion,NEGOCIO.direccion.startsWith("Agrega"));
 function pintarHorario(){const HV=NEGOCIO.horarios.vac,HN=NEGOCIO.horarios.normal,HR=NEGOCIO.vacaciones?HV:HN;
@@ -251,7 +323,6 @@ const T=NEGOCIO.transferencia;$("tr").innerHTML=`<b>Datos para transferir</b><br
 $("cp").onclick=async()=>{try{await navigator.clipboard.writeText(T.clabe.replace(/\D/g,""));$("cp").textContent="CLABE copiada"}catch(e){$("cp").textContent="Cópiala a mano"}};
 $("wa").href=`https://wa.me/${NEGOCIO.whatsapp}`;
 if(NEGOCIO.instagram)$("ig").innerHTML=` · <a href="${NEGOCIO.instagram}" target="_blank" rel="noopener">Instagram</a>`;
-/* resaltar pestaña activa */
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)[...tabs.children].forEach(b=>{const on=b.dataset.t===e.target.id;b.setAttribute("aria-pressed",on);if(on)b.scrollIntoView({inline:"center",block:"nearest"})})}),{rootMargin:"-30% 0px -60% 0px"});
 document.querySelectorAll("#menu section").forEach(s=>io.observe(s));
 
@@ -259,17 +330,19 @@ document.querySelectorAll("#menu section").forEach(s=>io.observe(s));
 const sb=(window.supabase&&typeof SB_URL!=="undefined"&&!SB_URL.startsWith("PEGA"))?supabase.createClient(SB_URL,SB_KEY):null;
 function marcarAgotados(list){document.querySelectorAll(".item").forEach(r=>{const a=list.includes(r.querySelector("b").textContent);r.querySelectorAll(".qty button").forEach(b=>b.disabled=a);r.style.opacity=a?.55:1;let s=r.querySelector(".ag");if(a&&!s){s=document.createElement("small");s.className="ag";s.textContent="Agotado por hoy";r.querySelector(".n").appendChild(s)}if(!a&&s)s.remove()})}
 async function cargarTienda(){if(!sb)return;try{const[t,a]=await Promise.all([sb.from("tienda").select("abierto,vacaciones").eq("id",1).single(),sb.from("menu_agotados").select("nombre")]);if(t.data){NEGOCIO.vacaciones=t.data.vacaciones;cerrado=!t.data.abierto;pintarHorario()}if(a.data)marcarAgotados(a.data.map(x=>x.nombre))}catch(e){}}
-function guardar(){if(!sb)return;const t=$("ty").value,its=[];for(const k in cart){if(cart[k])its.push({n:items[k].n,c:cart[k],p:items[k].p,opc:resOpc(k),nota:(notes[k]||"").trim()})}
-if(envio().p>0)its.push({n:"Envío ("+envio().z+")",c:1,p:envio().p,nota:""});sb.from("pedidos").insert({cliente:$("nm").value.trim().slice(0,80)||null,tipo:t,direccion:t==="domicilio"?$("ad").value.trim().slice(0,200):null,referencias:t==="domicilio"?($("rf").value.trim().slice(0,200)||null):null,pago:$("py").value,telefono:tel(),notas:$("nt").value.trim().slice(0,300)||null,items:its,total:totals().t+envio().p}).then(r=>{if(r.error)console.error("Pedido no guardado:",r.error.message)},e=>console.error("Pedido no guardado:",e))}
+function guardar(){if(!sb)return;const t=$("ty").value,pr=calcularPromos(),its=[];for(const k in cart){if(cart[k])its.push({n:items[k].n,c:cart[k],p:items[k].p,opc:resOpc(k),nota:(notes[k]||"").trim()})}
+if(envio().p>0)its.push({n:"Envío ("+envio().z+")",c:1,p:envio().p,nota:""});
+const notaBase=$("nt").value.trim();
+const notaFinal=[notaBase,pr.promos.length?"Promos: "+pr.promos.join(", ")+" (-"+money(pr.desc)+")":""].filter(Boolean).join(" · ").slice(0,300)||null;
+sb.from("pedidos").insert({cliente:$("nm").value.trim().slice(0,80)||null,tipo:t,direccion:t==="domicilio"?$("ad").value.trim().slice(0,200):null,referencias:t==="domicilio"?($("rf").value.trim().slice(0,200)||null):null,pago:$("py").value,telefono:tel(),notas:notaFinal,items:its,total:pr.total+envio().p}).then(r=>{if(r.error)console.error("Pedido no guardado:",r.error.message)},e=>console.error("Pedido no guardado:",e))}
 function msgCerrado(){return "Por ahora no estamos recibiendo pedidos."}
 function envio(){const dom=$("ty").value==="domicilio";if(!dom||!NEGOCIO.envios.length)return{p:0,z:"",txt:""};const z=NEGOCIO.envios.find(x=>x.z===$("zn").value);if(!z)return{p:0,z:"",txt:""};const g=NEGOCIO.envioGratisDesde>0&&totals().t>=NEGOCIO.envioGratisDesde,p=g?0:z.p;return{p,z:z.z,txt:"Envío ("+z.z+"): "+(p?money(p):"gratis")}}
-function pintarTotal(){const e=envio(),dom=$("ty").value==="domicilio",ln=$("lenv");ln.hidden=!(dom&&(e.z||!NEGOCIO.envios.length));ln.children[0].textContent="Envío"+(e.z?" ("+e.z+")":"");ln.children[1].textContent=NEGOCIO.envios.length?(e.p?money(e.p):"Gratis"):"Se confirma por WhatsApp";$("total").textContent=money(totals().t+e.p)}
+function pintarTotal(){const e=envio(),pr=calcularPromos(),dom=$("ty").value==="domicilio",ln=$("lenv");ln.hidden=!(dom&&(e.z||!NEGOCIO.envios.length));ln.children[0].textContent="Envío"+(e.z?" ("+e.z+")":"");ln.children[1].textContent=NEGOCIO.envios.length?(e.p?money(e.p):"Gratis"):"Se confirma por WhatsApp";$("total").textContent=money(pr.total+e.p)+(pr.desc>0?" (ahorro -"+money(pr.desc)+")":"")}
 if(NEGOCIO.envios.length){$("zn").append(new Option("Elige tu zona",""));NEGOCIO.envios.forEach(x=>$("zn").append(new Option(x.z+" ($"+x.p+")",x.z)))}else $("fz").hidden=true;
 $("zn").onchange=pintarTotal;
 const tel=()=>$("tl").value.replace(/\D/g,"").replace(/^52(?=\d{10}$)/,"");
 function gracias(){for(const k in cart){cart[k]=0;const q=$("q"+k);if(q)q.textContent=0;marcar(k)}for(const k in notes)delete notes[k];for(const k in choices)delete choices[k];$("nt").value="";$("panel").classList.remove("on");upd();$("ok").hidden=false;$("okb").focus()}
 $("okb").onclick=()=>{$("ok").hidden=true};
-/* Menú y precios desde la base. Si algo falla, se queda el menú escrito arriba. */
 async function cargarMenu(){
   if(!sb)return;
   try{
@@ -277,8 +350,7 @@ async function cargarMenu(){
     if(c.error||p.error||!p.data.length)return;
     const menu=c.data.map(g=>({c:g.nombre,s:g.descripcion,k:g.tipo,i:p.data.filter(x=>x.categoria_id===g.id&&x.activo).map(x=>{
       const a=x.descripcion?[x.nombre,x.descripcion,Number(x.precio)]:[x.nombre,Number(x.precio)];
-      a.opc=x.opciones?{ol:x.opc_etiqueta,o:x.opciones}:null;return a})})).filter(g=>g.i.length);
-    /* conserva lo que el cliente ya haya agregado mientras cargaba */
+      a.opc=x.opciones?{ol:x.opc_etiqueta,o:x.opciones}:(OPC[x.nombre]||null);return a})})).filter(g=>g.i.length);
     const antes=Object.keys(cart).filter(k=>cart[k]).map(k=>({key:items[k].key,c:cart[k],n:notes[k],o:choices[k]}));
     for(const obj of [cart,notes,choices])for(const k in obj)delete obj[k];
     pintarMenu(menu);
