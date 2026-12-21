@@ -356,15 +356,34 @@ $("open").onclick=()=>{
 $("close").onclick=()=>$("panel").classList.remove("on");
 $("panel").addEventListener("click",e=>{if(e.target.id==="panel")$("panel").classList.remove("on")});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")$("panel").classList.remove("on")});
-$("send").onclick=()=>{if(!valid())return;
+$("send").onclick=()=>{
+  if(!valid()){
+    const errEl=$("err");
+    if(errEl)errEl.scrollIntoView({block:"nearest",behavior:"smooth"});
+    return;
+  }
   const pr=calcularPromos();
   let m="Hola, quiero hacer un pedido en Rebumbio:\n";
-  for(const k in cart){if(cart[k]&&items[k])m+=`• ${cart[k]} × ${items[k].n} (${money(cart[k]*items[k].p)})\n`+(resOpc(k)?`   ↳ ${resOpc(k)}\n`:"")+((notes[k]||"").trim()?`   ↳ Nota: ${notes[k].trim()}\n`:"")}
+  for(const k in cart){
+    if(cart[k]&&items[k]){
+      m+=`• ${cart[k]} × ${items[k].n} (${money(cart[k]*items[k].p)})\n`;
+      if(resOpc(k))m+=`   ↳ ${resOpc(k)}\n`;
+      if((notes[k]||"").trim())m+=`   ↳ Nota: ${notes[k].trim()}\n`;
+    }
+  }
   if(pr.promos.length)m+=`Promos aplicadas: ${pr.promos.join(", ")} (-${money(pr.desc)})\n`;
   m+=(envio().txt?envio().txt+"\n":"")+`Total: ${money(pr.total+envio().p)}`;
   const nm=$("nm").value.trim(),nt=$("nt").value.trim();
-  m+=extra();if(nm)m+=`\nNombre: ${nm}`;if(nt)m+=`\nNotas: ${nt}`;
-  guardar();window.open(`https://wa.me/${NEGOCIO.whatsapp}?text=${encodeURIComponent(m)}`,"_blank");gracias();
+  m+=extra();
+  if(nm)m+=`\nNombre: ${nm}`;
+  if(nt)m+=`\nNotas: ${nt}`;
+
+  const url=`https://wa.me/${NEGOCIO.whatsapp}?text=${encodeURIComponent(m)}`;
+  const win=window.open(url,"_blank","noopener");
+  if(!win)window.location.href=url;
+
+  try{guardar()}catch(e){console.error("Error al guardar pedido:",e)}
+  gracias();
 };
 const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 $("q").oninput=()=>{const v=norm($("q").value.trim());document.querySelectorAll(".item").forEach(r=>{r.hidden=!!v&&!norm(r.textContent).includes(v)});document.querySelectorAll("#menu section").forEach(s=>{s.hidden=![...s.querySelectorAll(".item")].some(r=>!r.hidden)})};
