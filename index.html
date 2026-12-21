@@ -447,6 +447,7 @@ async function cargarMenu(){
 }
 cargarTienda();cargarMenu();setInterval(cargarTienda,60000);
 </script>
+  window.addEventListener("error",e=>{const x=document.getElementById("err");if(x)x.textContent="Error: "+e.message});
   <script src="fotos.js"></script>
 </body>
 </html>
