@@ -348,19 +348,12 @@ function render(){
   if(!count){$("panel").classList.remove("on")}
 }
 $("open").onclick=()=>{
-  try{render()}catch(e){console.error("Error al pintar pedido:",e)}
+  let fallo="";
+  try{render()}catch(e){console.error("Error al pintar pedido:",e);fallo="Error: "+e.message}
   $("panel").classList.add("on");
-  $("err").textContent=cerrado?msgCerrado():"";
+  $("err").textContent=fallo||(cerrado?msgCerrado():"");
   $("nm").focus();
 };
-$("close").onclick=()=>$("panel").classList.remove("on");
-$("panel").addEventListener("click",e=>{if(e.target.id==="panel")$("panel").classList.remove("on")});
-document.addEventListener("keydown",e=>{if(e.key==="Escape")$("panel").classList.remove("on")});
-$("send").onclick=()=>{
-  if(!valid()){
-    const errEl=$("err");
-    if(errEl)errEl.scrollIntoView({block:"nearest",behavior:"smooth"});
-    return;
   }
   const pr=calcularPromos();
   let m="Hola, quiero hacer un pedido en Rebumbio:\n";
