@@ -169,6 +169,7 @@ footer{padding:26px 0 10px;color:var(--muted);font-size:14px;text-align:center}
 <label for="ty">¿Cómo lo quieres?</label><select id="ty"><option value="domicilio">A domicilio</option><option value="llevar">Para llevar (paso por él)</option><option value="mesa">Comer aquí</option></select>
 <div id="fd"><label for="ad">Dirección de entrega</label><input id="ad" autocomplete="street-address">
 <div id="fz"><label for="zn">Zona de entrega</label><select id="zn"></select></div>
+<div id="fu"><button type="button" class="btn alt" id="gps" style="margin:10px 0 0">Usar mi ubicación para calcular el envío</button><p id="gpsm" style="margin:6px 0 0;font-size:14px"></p></div>
 <label for="rf">Referencias de la casa</label><input id="rf" placeholder="Color de la casa, portón, algo cercano…"></div>
 <label for="nm">Nombre de quien recibe el pedido</label><input id="nm" autocomplete="name">
 <label for="tl">WhatsApp de esa persona (10 dígitos, ahí te avisamos)</label><input id="tl" type="tel" inputmode="numeric" autocomplete="tel" placeholder="999 123 4567">
@@ -187,6 +188,7 @@ const NEGOCIO={
   agotados:[],
   envios:[],
   envioGratisDesde:0,
+  cafe:{lat:0,lng:0},                   // coordenadas de la cafetería para calcular el envío por distancia (0 = apagado)
   vacaciones:true,
   horarios:{vac:{txt:"7:30 a. m. a 4:30 p. m.",a:7.5,c:16.5,cierre:"4:30 p. m."},normal:{txt:"7:30 a. m. a 8:00 p. m.",a:7.5,c:20,cierre:"8:00 p. m."}},
   transferencia:{clabe:"722 969 010 265 864 393",beneficiario:"María José Pérez",banco:"Mercado Pago W."},
@@ -235,7 +237,7 @@ function opcionesUI(k,L){const it=items[k];if(!it||!it.o)return;const a=choices[
 for(let u=0;u<cart[k];u++){const fs=document.createElement("fieldset");fs.className="opc";fs.dataset.k=k;fs.dataset.u=u;const lg=document.createElement("legend");lg.textContent=(cart[k]>1?it.n+" "+(u+1)+": ":"")+"elige el tipo de "+it.ol;fs.appendChild(lg);
 it.o.forEach(o=>{const lb=document.createElement("label");lb.className="rad";const rd=document.createElement("input");rd.type="radio";rd.name="op"+k+"_"+u;rd.checked=a[u]===o;rd.onchange=()=>{a[u]=o;fs.classList.remove("miss");$("err").textContent="";upd()};lb.append(rd," "+o);fs.appendChild(lb)});L.appendChild(fs)}}
 function faltaOpcion(){for(const k in cart){const it=items[k];if(!cart[k]||!it||!it.o)continue;const a=choices[k]||[];for(let u=0;u<cart[k];u++){if(!a[u]){const fs=document.querySelector(`.opc[data-k="${k}"][data-u="${u}"]`);if(fs){fs.classList.add("miss");fs.scrollIntoView({block:"center",behavior:"smooth"})}return "Por favor elige el tipo de "+it.ol+"."}}}return ""}
-const cart={},notes={};let cerrado=false;const $=id=>document.getElementById(id);const money=n=>"$"+n;
+const cart={},notes={};let cerrado=false;let ubic=null;const $=id=>document.getElementById(id);const money=n=>"$"+n;
 const items=[];
 const menuEl=$("menu"),tabs=$("tabs");
 const esc=t=>String(t).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
@@ -310,9 +312,10 @@ menuEl.addEventListener("click",e=>{
   if(t.dataset.p!==undefined)chg(+t.dataset.p,1);
   if(t.dataset.m!==undefined)chg(+t.dataset.m,-1);
 });
-function chg(id,d){cart[id]=Math.max(0,(cart[id]||0)+d);$("q"+id).textContent=cart[id];if(d>0){const q=$("q"+id);q.classList.remove("pop");void q.offsetWidth;q.classList.add("pop");avisar(items[id].n+" agregado")}marcar(id);upd();if(d>0){const b=$("bar");b.classList.remove("salta");void b.offsetWidth;b.classList.add("salta")}}
+const LIMITE_PRODUCTO=10,LIMITE_TOTAL=30,LIMITE_FRAPPES=9; // pedidos más grandes: por WhatsApp
+function chg(id,d){if(d>0){const tot=Object.values(cart).reduce((a,b)=>a+(b||0),0);if((cart[id]||0)>=LIMITE_PRODUCTO){avisar("Máximo "+LIMITE_PRODUCTO+" por producto. Para pedidos grandes escríbenos por WhatsApp.",true);return}const esF=k=>normPromo((items[k]&&items[k].key||"").split("|")[0]).includes("frappe");if(esF(id)&&Object.keys(cart).filter(esF).reduce((a,k)=>a+(cart[k]||0),0)>=LIMITE_FRAPPES){avisar("Máximo "+LIMITE_FRAPPES+" frappés por pedido. Para pedidos más grandes escríbenos por WhatsApp.",true);return}if(tot>=LIMITE_TOTAL){avisar("Máximo "+LIMITE_TOTAL+" productos por pedido. Para pedidos grandes escríbenos por WhatsApp.",true);return}}cart[id]=Math.max(0,(cart[id]||0)+d);$("q"+id).textContent=cart[id];if(d>0){const q=$("q"+id);q.classList.remove("pop");void q.offsetWidth;q.classList.add("pop");avisar(items[id].n+" agregado")}marcar(id);upd();if(d>0){const b=$("bar");b.classList.remove("salta");void b.offsetWidth;b.classList.add("salta")}}
 function marcar(id){const q=$("q"+id);if(q)q.closest(".item").classList.toggle("sel",cart[id]>0)}
-let tAviso;function avisar(t){const a=$("aviso");a.textContent="✓ "+t;a.classList.add("on");clearTimeout(tAviso);tAviso=setTimeout(()=>a.classList.remove("on"),1400)}
+let tAviso;function avisar(t,e){const a=$("aviso");a.textContent=(e?"":"✓ ")+t;a.classList.add("on");clearTimeout(tAviso);tAviso=setTimeout(()=>a.classList.remove("on"),e?3500:1400)}
 function totals(){const p=calcularPromos();return{n:p.unidades,t:p.total,sub:p.subtotal,desc:p.descuento,promos:p.notas}}
 function upd(){
   const{n,t,desc}=totals();$("bar").classList.toggle("on",n>0);
@@ -384,7 +387,7 @@ function sync(){const t=$("ty").value;$("fd").hidden=t!=="domicilio";$("tr").hid
 $("ty").onchange=sync;$("py").onchange=sync;
 sync();
 function valid(){const t=$("ty").value;let e=cerrado?msgCerrado():"";if(!e&&t==="domicilio"&&!$("ad").value.trim())e="Escribe la dirección de entrega.";if(!e&&t==="domicilio"&&NEGOCIO.envios.length&&!$("zn").value)e="Por favor elige tu zona de entrega.";if(!e&&tel().length!==10)e="Escribe tu número de WhatsApp a 10 dígitos para avisarte cuando esté listo.";if(!e)e=faltaOpcion();$("err").textContent=e;return !e}
-function extra(){const t=$("ty").value;let x="\nTipo: "+({mesa:"Comer en la cafetería",llevar:"Para llevar",domicilio:"A domicilio"})[t];if(t==="domicilio"){x+="\nDirección: "+$("ad").value.trim();if($("rf").value.trim())x+="\nReferencias: "+$("rf").value.trim();if(NEGOCIO.envios.length)x+="\nZona: "+$("zn").value}return x+"\nPago: "+$("py").value+($("py").value==="Transferencia"?" (enviaré mi comprobante)":"")}
+function extra(){const t=$("ty").value;let x="\nTipo: "+({mesa:"Comer en la cafetería",llevar:"Para llevar",domicilio:"A domicilio"})[t];if(t==="domicilio"){x+="\nDirección: "+$("ad").value.trim();if($("rf").value.trim())x+="\nReferencias: "+$("rf").value.trim();if(NEGOCIO.envios.length)x+="\nZona: "+$("zn").value;if(usaUbic()&&ubic)x+="\nUbicación: "+linkMapa()+"\nDistancia aproximada: "+ubic.km.toFixed(1)+" km"}return x+"\nPago: "+$("py").value+($("py").value==="Transferencia"?" (enviaré mi comprobante)":"")}
 const set=(id,v,ph)=>{const e=$(id);e.textContent=v;if(ph)e.className="todo"};
 set("addr",NEGOCIO.direccion,NEGOCIO.direccion.startsWith("Agrega"));
 function pintarHorario(){const HV=NEGOCIO.horarios.vac,HN=NEGOCIO.horarios.normal,HR=NEGOCIO.vacaciones?HV:HN;
@@ -406,10 +409,11 @@ function guardar(){if(!sb)return;const t=$("ty").value,pr=calcularPromos(),its=[
 if(envio().p>0)its.push({n:"Envío ("+envio().z+")",c:1,p:envio().p,nota:""});
 const notaBase=$("nt").value.trim();
 const notaFinal=[notaBase,pr.promos.length?"Promos: "+pr.promos.join(", ")+" (-"+money(pr.desc)+")":""].filter(Boolean).join(" · ").slice(0,300)||null;
-sb.from("pedidos").insert({cliente:$("nm").value.trim().slice(0,80)||null,tipo:t,direccion:t==="domicilio"?$("ad").value.trim().slice(0,200):null,referencias:t==="domicilio"?($("rf").value.trim().slice(0,200)||null):null,pago:$("py").value,telefono:tel(),notas:notaFinal,items:its,total:pr.total+envio().p}).then(r=>{if(r.error)console.error("Pedido no guardado:",r.error.message)},e=>console.error("Pedido no guardado:",e))}
+sb.from("pedidos").insert({cliente:$("nm").value.trim().slice(0,80)||null,tipo:t,direccion:t==="domicilio"?$("ad").value.trim().slice(0,200):null,referencias:t==="domicilio"?([$("rf").value.trim().slice(0,120),ubic?"Mapa: "+linkMapa():""].filter(Boolean).join(" · ")||null):null,pago:$("py").value,telefono:tel(),notas:notaFinal,items:its,total:pr.total+envio().p}).then(r=>{if(r.error)console.error("Pedido no guardado:",r.error.message)},e=>console.error("Pedido no guardado:",e))}
 function msgCerrado(){return "Por ahora no estamos recibiendo pedidos."}
 function envio(){
   const dom=$("ty").value==="domicilio";
+  if(dom&&usaUbic()){if(!ubic)return{p:0,z:"",txt:"Envío: se confirma por WhatsApp"};const p=tarifaEnvio(ubic.km);return{p,z:"~"+ubic.km.toFixed(1)+" km",txt:"Envío (~"+ubic.km.toFixed(1)+" km): "+money(p)}}
   if(!dom||!NEGOCIO.envios.length)return{p:0,z:"",txt:""};
   const z=NEGOCIO.envios.find(x=>x.z===$("zn").value);
   if(!z)return{p:0,z:"",txt:""};
@@ -417,11 +421,22 @@ function envio(){
   const g=NEGOCIO.envioGratisDesde>0&&sub>=NEGOCIO.envioGratisDesde,p=g?0:z.p;
   return{p,z:z.z,txt:"Envío ("+z.z+"): "+(p?money(p):"gratis")};
 }
-function pintarTotal(){const e=envio(),pr=calcularPromos(),dom=$("ty").value==="domicilio",ln=$("lenv");ln.hidden=!(dom&&(e.z||!NEGOCIO.envios.length));ln.children[0].textContent="Envío"+(e.z?" ("+e.z+")":"");ln.children[1].textContent=NEGOCIO.envios.length?(e.p?money(e.p):"Gratis"):"Se confirma por WhatsApp";$("total").textContent=money(pr.total+e.p)+(pr.desc>0?" (ahorro -"+money(pr.desc)+")":"")}
+function pintarTotal(){const e=envio(),pr=calcularPromos(),dom=$("ty").value==="domicilio",ln=$("lenv");ln.hidden=!(dom&&(usaUbic()||e.z||!NEGOCIO.envios.length));ln.children[0].textContent="Envío"+(e.z?" ("+e.z+")":"");ln.children[1].textContent=usaUbic()?(e.z?money(e.p):"Se confirma por WhatsApp"):(NEGOCIO.envios.length?(e.p?money(e.p):"Gratis"):"Se confirma por WhatsApp");$("total").textContent=money(pr.total+e.p)+(pr.desc>0?" (ahorro -"+money(pr.desc)+")":"")}
 if(NEGOCIO.envios.length){$("zn").append(new Option("Elige tu zona",""));NEGOCIO.envios.forEach(x=>$("zn").append(new Option(x.z+" ($"+x.p+")",x.z)))}else $("fz").hidden=true;
 $("zn").onchange=pintarTotal;
+/* Envío por distancia: $40 hasta 5 km, $50 de 5 a 10 km, y $10 más por cada km que pase de 10 */
+function usaUbic(){return !!(NEGOCIO.cafe&&NEGOCIO.cafe.lat&&NEGOCIO.cafe.lng)}
+function tarifaEnvio(km){if(km<=5)return 40;if(km<=10)return 50;return 50+10*Math.ceil(km-10)}
+function linkMapa(){return ubic?"https://maps.google.com/?q="+ubic.lat.toFixed(6)+","+ubic.lng.toFixed(6):""}
+function haversine(a,b,c,d){const R=6371,r=x=>x*Math.PI/180,dl=r(c-a),dn=r(d-b),h=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+async function distanciaKm(lat,lng){const C=NEGOCIO.cafe;try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),6000);const r=await fetch("https://router.project-osrm.org/route/v1/driving/"+C.lng+","+C.lat+";"+lng+","+lat+"?overview=false",{signal:ctl.signal});clearTimeout(tm);const j=await r.json();if(j.routes&&j.routes[0])return j.routes[0].distance/1000}catch(e){}return haversine(C.lat,C.lng,lat,lng)*1.3}
+$("fu").hidden=!usaUbic();
+$("gps").onclick=()=>{const m=$("gpsm");if(!navigator.geolocation){m.textContent="Tu navegador no permite compartir la ubicación. Te confirmamos el envío por WhatsApp.";return}
+m.textContent="Buscando tu ubicación…";
+navigator.geolocation.getCurrentPosition(async p=>{const lat=p.coords.latitude,lng=p.coords.longitude;m.textContent="Calculando la distancia…";const km=await distanciaKm(lat,lng);ubic={lat,lng,km};m.textContent="Estás a unos "+km.toFixed(1)+" km. Envío estimado: "+money(tarifaEnvio(km))+". Hazlo desde donde recibirás el pedido; si es otro lugar, te confirmamos el costo por WhatsApp.";pintarTotal()},
+()=>{ubic=null;m.textContent="No pudimos obtener tu ubicación. Te confirmamos el envío por WhatsApp.";pintarTotal()},{enableHighAccuracy:true,timeout:10000,maximumAge:60000})};
 const tel=()=>$("tl").value.replace(/\D/g,"").replace(/^52(?=\d{10}$)/,"");
-function gracias(){for(const k in cart){cart[k]=0;const q=$("q"+k);if(q)q.textContent=0;marcar(k)}for(const k in notes)delete notes[k];for(const k in choices)delete choices[k];$("nt").value="";$("panel").classList.remove("on");upd();$("ok").hidden=false;$("okb").focus()}
+function gracias(){for(const k in cart){cart[k]=0;const q=$("q"+k);if(q)q.textContent=0;marcar(k)}for(const k in notes)delete notes[k];for(const k in choices)delete choices[k];$("nt").value="";ubic=null;$("gpsm").textContent="";$("panel").classList.remove("on");upd();$("ok").hidden=false;$("okb").focus()}
 $("okb").onclick=()=>{$("ok").hidden=true};
 async function cargarMenu(){
   if(!sb)return;
