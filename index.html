@@ -117,6 +117,7 @@ footer{color:var(--ink);padding-bottom:28vh}
 .modo button{font:inherit;font-weight:700;padding:11px 20px;border-radius:999px;border:2px solid var(--green);background:rgba(15,26,16,.85);color:var(--green);cursor:pointer}
 .modo button[aria-pressed="true"]{background:var(--green);color:var(--on-green);text-shadow:none}
 .item[hidden],#menu section[hidden]{display:none}
+.enlace{font:inherit;font-size:14px;font-weight:600;background:none;border:0;padding:0;color:var(--green);text-decoration:underline;cursor:pointer}
 </style>
 </head>
 <body>
@@ -186,7 +187,8 @@ footer{color:var(--ink);padding-bottom:28vh}
 <div id="lines"></div>
 <div class="line" id="lenv" hidden><span></span><span></span></div>
 <div class="tot"><span>Total</span><span id="total"></span></div>
-<label for="ty">¿Cómo lo quieres?</label><select id="ty"><option value="llevar">Para recoger (paso por él)</option><option value="domicilio">A domicilio</option><option value="mesa">Comer aquí</option></select>
+<div id="fty"><label for="ty">¿Cómo lo quieres?</label><select id="ty"><option value="llevar">Para recoger (paso por él)</option><option value="mesa">Comer aquí</option></select><p style="margin:8px 0 0"><button type="button" class="enlace" id="agdom">¿Lo quieres a domicilio? Cámbialo aquí</button></p></div>
+<p id="mdom" hidden style="margin:14px 0 0;font-weight:700">Pedido a domicilio · <button type="button" class="enlace" id="agrec">Cambiar a recoger</button></p>
 <div id="fh" hidden><label for="hr">¿A qué hora pasas? (opcional)</label><input id="hr" type="time"></div>
 <div id="fd"><label for="ad">Dirección de entrega</label><input id="ad" autocomplete="street-address">
 <div id="fz"><label for="zn">Zona de entrega</label><select id="zn"></select></div>
@@ -341,7 +343,7 @@ function aplicarModo(){
     if(txt){if(!s){s=document.createElement("small");s.className="nd";r.querySelector(".n").appendChild(s)}s.textContent=txt}else if(s)s.remove();
   });
   document.querySelectorAll("#menu section").forEach(s=>{s.hidden=![...s.querySelectorAll(".item")].some(r=>!r.hidden);const b=tabs.querySelector('[data-t="'+s.id+'"]');if(b)b.hidden=s.hidden});
-  document.querySelectorAll(".modo button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.modo===$("ty").value));
+  document.querySelectorAll(".modo button").forEach(b=>{const v=$("ty").value;b.setAttribute("aria-pressed",b.dataset.modo==="domicilio"?v==="domicilio":v!=="domicilio")});
 }
 const noDomicilio=()=>$("ty").value!=="domicilio"?[]:Object.keys(cart).filter(k=>cart[k]&&items[k]&&!items[k].dom).map(k=>items[k].n);
 pintarMenu(MENU);
@@ -422,9 +424,14 @@ $("send").onclick=()=>{
   gracias();
 };
 $("q").oninput=aplicarModo;
-function sync(){const t=$("ty").value;$("fh").hidden=t!=="llevar";aplicarModo();$("fd").hidden=t!=="domicilio";$("tr").hidden=$("py").value!=="Transferencia";$("err").textContent="";pintarTotal()}
+function sync(){const t=$("ty").value;$("fty").hidden=t==="domicilio";$("mdom").hidden=t!=="domicilio";$("fh").hidden=t!=="llevar";aplicarModo();$("fd").hidden=t!=="domicilio";$("tr").hidden=$("py").value!=="Transferencia";$("err").textContent="";pintarTotal()}
 $("ty").onchange=sync;$("py").onchange=sync;
-document.querySelectorAll(".modo button").forEach(b=>b.onclick=()=>{$("ty").value=b.dataset.modo;sync();const f=noDomicilio();if(f.length)avisar("No va a domicilio: "+f.join(", "),true)});
+function setModo(m){const s=$("ty");if(m==="llevar"&&s.value==="mesa")m="mesa";
+  if(m==="domicilio"){if(![...s.options].some(o=>o.value==="domicilio"))s.append(new Option("A domicilio","domicilio"))}
+  else{[...s.options].forEach(o=>{if(o.value==="domicilio")o.remove()})}
+  s.value=m;sync();const f=noDomicilio();if(f.length)avisar("No va a domicilio: "+f.join(", "),true)}
+document.querySelectorAll(".modo button").forEach(b=>b.onclick=()=>setModo(b.dataset.modo));
+$("agdom").onclick=()=>setModo("domicilio");$("agrec").onclick=()=>setModo("llevar");
 sync();
 function valid(){const t=$("ty").value;let e=cerrado?msgCerrado():"";if(!e&&t==="domicilio"&&!$("ad").value.trim())e="Escribe la dirección de entrega.";if(!e&&t==="domicilio"&&NEGOCIO.envios.length&&!$("zn").value)e="Por favor elige tu zona de entrega.";if(!e&&tel().length!==10)e="Escribe tu número de WhatsApp a 10 dígitos para avisarte cuando esté listo.";if(!e&&noDomicilio().length)e="No está disponible a domicilio: "+noDomicilio().join(", ")+". Quítalo con el botón − en el menú o cambia a Para recoger.";if(!e)e=faltaOpcion();$("err").textContent=e;return !e}
 function extra(){const t=$("ty").value;let x="\nTipo: "+({mesa:"Comer en la cafetería",llevar:"Para recoger",domicilio:"A domicilio"})[t];if(t==="llevar"&&$("hr").value)x+="\nHora en que paso: "+$("hr").value;if(t==="domicilio"){x+="\nDirección: "+$("ad").value.trim();if($("rf").value.trim())x+="\nReferencias: "+$("rf").value.trim();if(NEGOCIO.envios.length)x+="\nZona: "+$("zn").value;if(usaUbic()&&ubic)x+="\nUbicación: "+linkMapa()+"\nDistancia aproximada: "+ubic.km.toFixed(1)+" km"}return x+"\nPago: "+$("py").value+($("py").value==="Transferencia"?" (enviaré mi comprobante)":"")}
