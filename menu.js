@@ -22,7 +22,9 @@ function fila(p,admin){
     if(!confirm("¿Cambiar "+p.nombre+" de $"+p.precio+" a $"+Number(pre.value)+"?")||!await cambiar(p,{precio:Number(pre.value)}))pre.value=p.precio};
   const vis=el("input",{type:"checkbox","aria-label":"Visible "+p.nombre});vis.checked=p.activo;vis.disabled=!admin;
   vis.onchange=async()=>{if(!await cambiar(p,{activo:vis.checked}))vis.checked=p.activo};
-  return el("tr",{},[nom,des,pre,vis].map(x=>el("td",{},x)));
+  const dom=el("input",{type:"checkbox","aria-label":"A domicilio "+p.nombre});dom.checked=p.domicilio!==false;dom.disabled=!admin||p.domicilio===undefined;
+  dom.onchange=async()=>{if(!await cambiar(p,{domicilio:dom.checked}))dom.checked=p.domicilio};
+  return el("tr",{},[nom,des,pre,vis,dom].map(x=>el("td",{},x)));
 }
 
 async function cargarMenu(){
@@ -52,7 +54,7 @@ async function cargarMenu(){
 
   c.data.forEach(g=>box.append(el("div",{class:"card"},el("h2",{},g.nombre),
     el("div",{class:"tw"},el("table",{},
-      el("thead",{},el("tr",{},["Producto","Descripción","Precio","Visible"].map(t=>el("th",{},t)))),
+      el("thead",{},el("tr",{},["Producto","Descripción","Precio","Visible","A domicilio"].map(t=>el("th",{},t)))),
       el("tbody",{},p.data.filter(x=>x.categoria_id===g.id).map(x=>fila(x,admin))))))));
 }
 

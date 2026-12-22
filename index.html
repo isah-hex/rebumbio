@@ -113,6 +113,10 @@ header.top,.tabs{background:rgba(15,26,16,.9);backdrop-filter:blur(8px);-webkit-
 #promos,#menu section{padding:22px 14px;margin-top:14px;margin-bottom:14px}
 #visitanos>h2,footer{text-shadow:0 2px 8px #000}
 footer{color:var(--ink);padding-bottom:28vh}
+.modo{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0 auto 18px}
+.modo button{font:inherit;font-weight:700;padding:11px 20px;border-radius:999px;border:2px solid var(--green);background:rgba(15,26,16,.85);color:var(--green);cursor:pointer}
+.modo button[aria-pressed="true"]{background:var(--green);color:var(--on-green);text-shadow:none}
+.item[hidden],#menu section[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -125,7 +129,7 @@ footer{color:var(--ink);padding-bottom:28vh}
 <img class="logo" src="logo.png" alt="Logo de Rebumbio Café &amp; Frappés" width="190" height="190">
 <h1>Café y frappés<br>para tu día.</h1>
 <p>Lattes, cold brew, malteadas, smoothies con chamoy, más de 25 frappés y comida para cualquier hora. Pide a domicilio o para llevar: arma tu pedido aquí y mándalo por WhatsApp.</p>
-<p id="est" style="font-weight:700;margin:-8px auto 20px"></p><a class="btn" href="#menu">Ver menú</a><a class="btn alt" href="#visitanos">Cómo llegar</a>
+<p id="est" style="font-weight:700;margin:-8px auto 20px"></p><div class="modo" role="group" aria-label="¿Cómo quieres tu pedido?"><button type="button" data-modo="llevar">Para recoger</button><button type="button" data-modo="domicilio">A domicilio</button></div><a class="btn" href="#menu">Ver menú</a><a class="btn alt" href="#visitanos">Cómo llegar</a>
 </div>
 
 <section class="wrap" id="promos" aria-labelledby="promos-t">
@@ -159,7 +163,7 @@ footer{color:var(--ink);padding-bottom:28vh}
   </div>
 </section>
 
-<div class="wrap"><input id="q" class="search" type="search" placeholder="Buscar en el menú…" aria-label="Buscar en el menú"></div>
+<div class="wrap"><div class="modo" role="group" aria-label="¿Cómo quieres tu pedido?"><button type="button" data-modo="llevar">Para recoger</button><button type="button" data-modo="domicilio">A domicilio</button></div><input id="q" class="search" type="search" placeholder="Buscar en el menú…" aria-label="Buscar en el menú"></div>
 <div class="tabs" id="tabs" role="group" aria-label="Categorías"></div>
 <div class="wrap" id="menu"></div>
 
@@ -182,7 +186,8 @@ footer{color:var(--ink);padding-bottom:28vh}
 <div id="lines"></div>
 <div class="line" id="lenv" hidden><span></span><span></span></div>
 <div class="tot"><span>Total</span><span id="total"></span></div>
-<label for="ty">¿Cómo lo quieres?</label><select id="ty"><option value="domicilio">A domicilio</option><option value="llevar">Para llevar (paso por él)</option><option value="mesa">Comer aquí</option></select>
+<label for="ty">¿Cómo lo quieres?</label><select id="ty"><option value="llevar">Para recoger (paso por él)</option><option value="domicilio">A domicilio</option><option value="mesa">Comer aquí</option></select>
+<div id="fh" hidden><label for="hr">¿A qué hora pasas? (opcional)</label><input id="hr" type="time"></div>
 <div id="fd"><label for="ad">Dirección de entrega</label><input id="ad" autocomplete="street-address">
 <div id="fz"><label for="zn">Zona de entrega</label><select id="zn"></select></div>
 <div id="fu"><button type="button" class="btn alt" id="gps" style="margin:10px 0 0">Usar mi ubicación para calcular el envío</button><p id="gpsm" style="margin:6px 0 0;font-size:14px"></p></div>
@@ -256,6 +261,7 @@ function faltaOpcion(){for(const k in cart){const it=items[k];if(!cart[k]||!it||
 const cart={},notes={};let cerrado=false;let ubic=null;const $=id=>document.getElementById(id);const money=n=>"$"+n;
 const items=[];
 const menuEl=$("menu"),tabs=$("tabs");
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 const esc=t=>String(t).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const normPromo=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim();
 
@@ -312,7 +318,7 @@ menu.forEach((g,gi)=>{
   sec.innerHTML=`<h2>${esc(g.c)}</h2>${g.s?`<p class="sub">${esc(g.s)}</p>`:""}`;
   g.i.forEach(it=>{
     const id=items.length;const d=it.length===3?it[1]:"";const p=it[it.length-1];
-    items.push({n:it[0],p,k:g.k||"bebida",key:g.c+"|"+it[0],...(it.opc!==undefined?it.opc:OPC[it[0]])});
+    items.push({n:it[0],p,dom:it.dom!==false,k:g.k||"bebida",key:g.c+"|"+it[0],...(it.opc!==undefined?it.opc:OPC[it[0]])});
     const r=document.createElement("div");r.className="item";
     r.innerHTML=`<div class="n"><b>${esc(it[0])}</b>${d?`<small>${esc(d)}</small>`:""}</div><span class="price">${money(p)}</span>
     <div class="qty"><button aria-label="Quitar ${esc(it[0])}" data-m="${id}">−</button><span id="q${id}">0</span><button class="plus" aria-label="Agregar ${esc(it[0])}" data-p="${id}">+</button></div>`;
@@ -321,7 +327,23 @@ menu.forEach((g,gi)=>{
   menuEl.appendChild(sec);
   const b=document.createElement("button");b.textContent=g.c;b.onclick=()=>$("c"+gi).scrollIntoView({behavior:"smooth"});b.dataset.t="c"+gi;b.setAttribute("aria-pressed",gi===0);tabs.appendChild(b);
 });
+aplicarModo();
 }
+/* Muestra los productos según el modo elegido y la búsqueda */
+function aplicarModo(){
+  const dom=$("ty").value==="domicilio",v=norm($("q").value.trim());
+  document.querySelectorAll(".item").forEach(r=>{
+    const id=+r.querySelector("button.plus").dataset.p,it=items[id];if(!it)return;
+    const no=dom&&!it.dom;
+    r.hidden=(!!v&&!norm(r.querySelector(".n").textContent).includes(v))||(no&&!cart[id]);
+    let s=r.querySelector(".nd");
+    const txt=no?"No disponible a domicilio: quítalo o cambia a Para recoger":(dom&&normPromo(it.n).startsWith("chilaquiles")?"A domicilio: porción más grande":"");
+    if(txt){if(!s){s=document.createElement("small");s.className="nd";r.querySelector(".n").appendChild(s)}s.textContent=txt}else if(s)s.remove();
+  });
+  document.querySelectorAll("#menu section").forEach(s=>{s.hidden=![...s.querySelectorAll(".item")].some(r=>!r.hidden);const b=tabs.querySelector('[data-t="'+s.id+'"]');if(b)b.hidden=s.hidden});
+  document.querySelectorAll(".modo button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.modo===$("ty").value));
+}
+const noDomicilio=()=>$("ty").value!=="domicilio"?[]:Object.keys(cart).filter(k=>cart[k]&&items[k]&&!items[k].dom).map(k=>items[k].n);
 pintarMenu(MENU);
 menuEl.addEventListener("click",e=>{
   const t=e.target.closest("button");if(!t)return;
@@ -329,11 +351,12 @@ menuEl.addEventListener("click",e=>{
   if(t.dataset.m!==undefined)chg(+t.dataset.m,-1);
 });
 const LIMITE_PRODUCTO=10,LIMITE_TOTAL=30,LIMITE_FRAPPES=9; // pedidos más grandes: por WhatsApp
-function chg(id,d){if(d>0){const tot=Object.values(cart).reduce((a,b)=>a+(b||0),0);if((cart[id]||0)>=LIMITE_PRODUCTO){avisar("Máximo "+LIMITE_PRODUCTO+" por producto. Para pedidos grandes escríbenos por WhatsApp.",true);return}const esF=k=>normPromo((items[k]&&items[k].key||"").split("|")[0]).includes("frappe");if(esF(id)&&Object.keys(cart).filter(esF).reduce((a,k)=>a+(cart[k]||0),0)>=LIMITE_FRAPPES){avisar("Máximo "+LIMITE_FRAPPES+" frappés por pedido. Para pedidos más grandes escríbenos por WhatsApp.",true);return}if(tot>=LIMITE_TOTAL){avisar("Máximo "+LIMITE_TOTAL+" productos por pedido. Para pedidos grandes escríbenos por WhatsApp.",true);return}}cart[id]=Math.max(0,(cart[id]||0)+d);$("q"+id).textContent=cart[id];if(d>0){const q=$("q"+id);q.classList.remove("pop");void q.offsetWidth;q.classList.add("pop");avisar(items[id].n+" agregado")}marcar(id);upd();if(d>0){const b=$("bar");b.classList.remove("salta");void b.offsetWidth;b.classList.add("salta")}}
+function chg(id,d){if(d>0){if($("ty").value==="domicilio"&&items[id]&&!items[id].dom){avisar("Ese producto no está disponible a domicilio.",true);return}const tot=Object.values(cart).reduce((a,b)=>a+(b||0),0);if((cart[id]||0)>=LIMITE_PRODUCTO){avisar("Máximo "+LIMITE_PRODUCTO+" por producto. Para pedidos grandes escríbenos por WhatsApp.",true);return}const esF=k=>normPromo((items[k]&&items[k].key||"").split("|")[0]).includes("frappe");if(esF(id)&&Object.keys(cart).filter(esF).reduce((a,k)=>a+(cart[k]||0),0)>=LIMITE_FRAPPES){avisar("Máximo "+LIMITE_FRAPPES+" frappés por pedido. Para pedidos más grandes escríbenos por WhatsApp.",true);return}if(tot>=LIMITE_TOTAL){avisar("Máximo "+LIMITE_TOTAL+" productos por pedido. Para pedidos grandes escríbenos por WhatsApp.",true);return}}cart[id]=Math.max(0,(cart[id]||0)+d);$("q"+id).textContent=cart[id];if(d>0){const q=$("q"+id);q.classList.remove("pop");void q.offsetWidth;q.classList.add("pop");avisar(items[id].n+" agregado")}marcar(id);upd();if(d>0){const b=$("bar");b.classList.remove("salta");void b.offsetWidth;b.classList.add("salta")}}
 function marcar(id){const q=$("q"+id);if(q)q.closest(".item").classList.toggle("sel",cart[id]>0)}
 let tAviso;function avisar(t,e){const a=$("aviso");a.textContent=(e?"":"✓ ")+t;a.classList.add("on");clearTimeout(tAviso);tAviso=setTimeout(()=>a.classList.remove("on"),e?3500:1400)}
 function totals(){const p=calcularPromos();return{n:p.unidades,t:p.total,sub:p.subtotal,desc:p.descuento,promos:p.notas}}
 function upd(){
+  aplicarModo();
   const{n,t,desc}=totals();$("bar").classList.toggle("on",n>0);
   $("cnt").textContent=n+(n===1?" producto":" productos");
   $("sum").textContent="Total "+money(t)+(desc>0?" (ahorro -"+money(desc)+")":"");
@@ -398,13 +421,13 @@ $("send").onclick=()=>{
   if(win){try{win.opener=null}catch(e){}}else{window.location.href=url}
   gracias();
 };
-const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
-$("q").oninput=()=>{const v=norm($("q").value.trim());document.querySelectorAll(".item").forEach(r=>{r.hidden=!!v&&!norm(r.textContent).includes(v)});document.querySelectorAll("#menu section").forEach(s=>{s.hidden=![...s.querySelectorAll(".item")].some(r=>!r.hidden)})};
-function sync(){const t=$("ty").value;$("fd").hidden=t!=="domicilio";$("tr").hidden=$("py").value!=="Transferencia";$("err").textContent="";pintarTotal()}
+$("q").oninput=aplicarModo;
+function sync(){const t=$("ty").value;$("fh").hidden=t!=="llevar";aplicarModo();$("fd").hidden=t!=="domicilio";$("tr").hidden=$("py").value!=="Transferencia";$("err").textContent="";pintarTotal()}
 $("ty").onchange=sync;$("py").onchange=sync;
+document.querySelectorAll(".modo button").forEach(b=>b.onclick=()=>{$("ty").value=b.dataset.modo;sync();const f=noDomicilio();if(f.length)avisar("No va a domicilio: "+f.join(", "),true)});
 sync();
-function valid(){const t=$("ty").value;let e=cerrado?msgCerrado():"";if(!e&&t==="domicilio"&&!$("ad").value.trim())e="Escribe la dirección de entrega.";if(!e&&t==="domicilio"&&NEGOCIO.envios.length&&!$("zn").value)e="Por favor elige tu zona de entrega.";if(!e&&tel().length!==10)e="Escribe tu número de WhatsApp a 10 dígitos para avisarte cuando esté listo.";if(!e)e=faltaOpcion();$("err").textContent=e;return !e}
-function extra(){const t=$("ty").value;let x="\nTipo: "+({mesa:"Comer en la cafetería",llevar:"Para llevar",domicilio:"A domicilio"})[t];if(t==="domicilio"){x+="\nDirección: "+$("ad").value.trim();if($("rf").value.trim())x+="\nReferencias: "+$("rf").value.trim();if(NEGOCIO.envios.length)x+="\nZona: "+$("zn").value;if(usaUbic()&&ubic)x+="\nUbicación: "+linkMapa()+"\nDistancia aproximada: "+ubic.km.toFixed(1)+" km"}return x+"\nPago: "+$("py").value+($("py").value==="Transferencia"?" (enviaré mi comprobante)":"")}
+function valid(){const t=$("ty").value;let e=cerrado?msgCerrado():"";if(!e&&t==="domicilio"&&!$("ad").value.trim())e="Escribe la dirección de entrega.";if(!e&&t==="domicilio"&&NEGOCIO.envios.length&&!$("zn").value)e="Por favor elige tu zona de entrega.";if(!e&&tel().length!==10)e="Escribe tu número de WhatsApp a 10 dígitos para avisarte cuando esté listo.";if(!e&&noDomicilio().length)e="No está disponible a domicilio: "+noDomicilio().join(", ")+". Quítalo con el botón − en el menú o cambia a Para recoger.";if(!e)e=faltaOpcion();$("err").textContent=e;return !e}
+function extra(){const t=$("ty").value;let x="\nTipo: "+({mesa:"Comer en la cafetería",llevar:"Para recoger",domicilio:"A domicilio"})[t];if(t==="llevar"&&$("hr").value)x+="\nHora en que paso: "+$("hr").value;if(t==="domicilio"){x+="\nDirección: "+$("ad").value.trim();if($("rf").value.trim())x+="\nReferencias: "+$("rf").value.trim();if(NEGOCIO.envios.length)x+="\nZona: "+$("zn").value;if(usaUbic()&&ubic)x+="\nUbicación: "+linkMapa()+"\nDistancia aproximada: "+ubic.km.toFixed(1)+" km"}return x+"\nPago: "+$("py").value+($("py").value==="Transferencia"?" (enviaré mi comprobante)":"")}
 const set=(id,v,ph)=>{const e=$(id);e.textContent=v;if(ph)e.className="todo"};
 set("addr",NEGOCIO.direccion,NEGOCIO.direccion.startsWith("Agrega"));
 function pintarHorario(){const HV=NEGOCIO.horarios.vac,HN=NEGOCIO.horarios.normal,HR=NEGOCIO.vacaciones?HV:HN;
@@ -425,7 +448,7 @@ async function cargarTienda(){if(!sb)return;try{const[t,a]=await Promise.all([sb
 function guardar(){if(!sb)return;const t=$("ty").value,pr=calcularPromos(),its=[];for(const k in cart){if(cart[k]&&items[k])its.push({n:items[k].n,c:cart[k],p:items[k].p,opc:resOpc(k),nota:(notes[k]||"").trim()})}
 if(envio().p>0)its.push({n:"Envío ("+envio().z+")",c:1,p:envio().p,nota:""});
 const notaBase=$("nt").value.trim();
-const notaFinal=[notaBase,pr.promos.length?"Promos: "+pr.promos.join(", ")+" (-"+money(pr.desc)+")":""].filter(Boolean).join(" · ").slice(0,300)||null;
+const notaFinal=[t==="llevar"&&$("hr").value?"Pasa a las "+$("hr").value:"",notaBase,pr.promos.length?"Promos: "+pr.promos.join(", ")+" (-"+money(pr.desc)+")":""].filter(Boolean).join(" · ").slice(0,300)||null;
 sb.from("pedidos").insert({cliente:$("nm").value.trim().slice(0,80)||null,tipo:t,direccion:t==="domicilio"?$("ad").value.trim().slice(0,200):null,referencias:t==="domicilio"?([$("rf").value.trim().slice(0,120),ubic?"Mapa: "+linkMapa():""].filter(Boolean).join(" · ")||null):null,pago:$("py").value,telefono:tel(),notas:notaFinal,items:its,total:pr.total+envio().p}).then(r=>{if(r.error)console.error("Pedido no guardado:",r.error.message)},e=>console.error("Pedido no guardado:",e))}
 function msgCerrado(){return "Por ahora no estamos recibiendo pedidos."}
 function envio(){
@@ -453,7 +476,7 @@ m.textContent="Buscando tu ubicación…";
 navigator.geolocation.getCurrentPosition(async p=>{const lat=p.coords.latitude,lng=p.coords.longitude;m.textContent="Calculando la distancia…";const km=await distanciaKm(lat,lng);ubic={lat,lng,km};m.textContent="Estás a unos "+km.toFixed(1)+" km. Envío estimado: "+money(tarifaEnvio(km))+". Hazlo desde donde recibirás el pedido; si es otro lugar, te confirmamos el costo por WhatsApp.";pintarTotal()},
 err=>{ubic=null;m.textContent=({1:"El permiso de ubicación está bloqueado. Actívalo para esta página en los ajustes de tu navegador o de tu celular y vuelve a tocar el botón.",2:"Tu celular no pudo encontrar tu ubicación. Revisa que esté activada y vuelve a intentarlo.",3:"La ubicación tardó demasiado. Vuelve a tocar el botón, de preferencia cerca de una ventana."})[err&&err.code]||"No pudimos obtener tu ubicación.";m.textContent+=" Si no se puede, envía tu pedido y te confirmamos el envío por WhatsApp.";pintarTotal()},{enableHighAccuracy:true,timeout:10000,maximumAge:60000})};
 const tel=()=>$("tl").value.replace(/\D/g,"").replace(/^52(?=\d{10}$)/,"");
-function gracias(){for(const k in cart){cart[k]=0;const q=$("q"+k);if(q)q.textContent=0;marcar(k)}for(const k in notes)delete notes[k];for(const k in choices)delete choices[k];$("nt").value="";ubic=null;$("gpsm").textContent="";$("panel").classList.remove("on");upd();$("ok").hidden=false;$("okb").focus()}
+function gracias(){for(const k in cart){cart[k]=0;const q=$("q"+k);if(q)q.textContent=0;marcar(k)}for(const k in notes)delete notes[k];for(const k in choices)delete choices[k];$("nt").value="";$("hr").value="";ubic=null;$("gpsm").textContent="";$("panel").classList.remove("on");upd();$("ok").hidden=false;$("okb").focus()}
 $("okb").onclick=()=>{$("ok").hidden=true};
 async function cargarMenu(){
   if(!sb)return;
@@ -462,7 +485,7 @@ async function cargarMenu(){
     if(c.error||p.error||!p.data.length)return;
     const menu=c.data.map(g=>({c:g.nombre,s:g.descripcion,k:g.tipo,i:p.data.filter(x=>x.categoria_id===g.id&&x.activo).map(x=>{
       const a=x.descripcion?[x.nombre,x.descripcion,Number(x.precio)]:[x.nombre,Number(x.precio)];
-      a.opc=x.opciones?{ol:x.opc_etiqueta,o:x.opciones}:(OPC[x.nombre]||null);return a})})).filter(g=>g.i.length);
+      a.dom=x.domicilio!==false;a.opc=x.opciones?{ol:x.opc_etiqueta,o:x.opciones}:(OPC[x.nombre]||null);return a})})).filter(g=>g.i.length);
     const antes=Object.keys(cart).filter(k=>cart[k]&&items[k]).map(k=>({key:items[k].key,c:cart[k],n:notes[k],o:choices[k]}));
     for(const obj of [cart,notes,choices])for(const k in obj)delete obj[k];
     pintarMenu(menu);
