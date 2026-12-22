@@ -129,7 +129,7 @@ footer{padding:26px 0 10px;color:var(--muted);font-size:14px;text-align:center}
       <div class="body">
         <span class="promo-tag">2 × $120</span>
         <h3>Frappé de Taro</h3>
-        <p>Llévate 2 frappés de Taro (iguales o en par) por $120.</p>
+        <p>Llévate 2 frappés de Taro por $120.</p>
       </div>
     </article>
     <article class="promo-card">
@@ -175,7 +175,7 @@ footer{padding:26px 0 10px;color:var(--muted);font-size:14px;text-align:center}
 <label for="tl">WhatsApp de esa persona (10 dígitos, ahí te avisamos)</label><input id="tl" type="tel" inputmode="numeric" autocomplete="tel" placeholder="999 123 4567">
 <label for="py">Forma de pago</label><select id="py"><option>Efectivo</option><option>Transferencia</option></select><div id="tr" class="trf" hidden></div>
 <label for="nt">Notas (hielo, leche, para llevar…)</label><input id="nt">
-<p id="err" role="alert" style="color:#E5604F;margin:10px 0 0;font-weight:600"></p><div style="display:flex;gap:8px;margin-top:18px"><button class="btn alt" id="close" style="margin:0">Seguir pidiendo</button><button class="btn" id="send" style="flex:1">Enviar por WhatsApp</button></div>
+<p id="err" role="alert" style="color:#E5604F;margin:10px 0 0;font-weight:600"></p><div style="display:flex;gap:8px;margin-top:18px;flex-wrap:wrap"><button type="button" class="btn alt" id="close" style="margin:0">Agregar más productos</button><button class="btn" id="send" style="flex:1">Enviar por WhatsApp</button></div>
 </div></div>
 
 <script src="config.js"></script>
@@ -350,6 +350,7 @@ function render(){
   pintarTotal();
   if(!count){$("panel").classList.remove("on")}
 }
+$("close").onclick=()=>{$("panel").classList.remove("on")};
 $("open").onclick=()=>{
   let fallo="";
   try{render()}catch(e){console.error("Error al pintar pedido:",e);fallo="Error: "+e.message}
