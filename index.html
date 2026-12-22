@@ -98,9 +98,25 @@ footer{padding:26px 0 10px;color:var(--muted);font-size:14px;text-align:center}
 #aviso.on{opacity:1;transform:translate(-50%,0)}
 #bar.salta .t{animation:salto .35s ease}
 @keyframes salto{40%{transform:translateY(-6px)}}
+/* ===== Portada de fondo que se desliza y colores de la foto ===== */
+:root:root:root{--bg:#0F1A10;--surface:#1A2A1B;--ink:#F5F0E1;--muted:#C5D3B6;--green:#F4D6A0;--sage:#2E4A2C;--line:#3C5A38;--on-green:#1C2614;--brown:#E2AD70;color-scheme:dark}
+html{background:var(--bg)}
+body{background:transparent}
+#fondo{--alto:max(150vh,75vw);position:fixed;left:0;top:0;width:100%;height:var(--alto);z-index:-1;pointer-events:none;background:linear-gradient(rgba(8,16,8,.12),rgba(8,16,8,.28)),url(portada.jpg) var(--x,43%) 0/cover no-repeat;will-change:transform}
+header.top,.tabs{background:rgba(15,26,16,.9);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.hero{padding-top:calc(max(150vh,75vw) * .34 - 50px);text-shadow:0 2px 10px rgba(0,0,0,.85)}
+.hero p{color:var(--ink)}
+.hero .btn{text-shadow:none}
+.hero .btn.alt{color:var(--green);background:rgba(15,26,16,.75)}
+.hero .logo{display:none}
+#promos,#menu section,#visitanos .info{background:rgba(15,26,16,.86);border:1px solid var(--line);border-radius:22px}
+#promos,#menu section{padding:22px 14px;margin-top:14px;margin-bottom:14px}
+#visitanos>h2,footer{text-shadow:0 2px 8px #000}
+footer{color:var(--ink);padding-bottom:28vh}
 </style>
 </head>
 <body>
+<div id="fondo" aria-hidden="true"></div>
 <header class="top"><div class="wrap"><a class="brand" href="#inicio"><img src="logo.png" alt="" width="38" height="38">Rebumbio</a>
 <nav><a href="#promos">Promos</a><a href="#menu">Menú</a><a href="#visitanos">Visítanos</a></nav></div></header>
 
@@ -458,5 +474,15 @@ async function cargarMenu(){
 cargarTienda();cargarMenu();setInterval(cargarTienda,60000);
 </script>
   <script src="fotos.js"></script>
+<script>
+/* La foto baja del letrero a las sillas conforme se desliza la página */
+(()=>{const f=document.getElementById("fondo");let pend=false;
+const mover=()=>{pend=false;const max=document.documentElement.scrollHeight-innerHeight,p=max>0?Math.min(1,Math.max(0,scrollY/max)):0;
+f.style.transform="translate3d(0,"+(-(f.offsetHeight-innerHeight)*p)+"px,0)";f.style.setProperty("--x",(43+9*p)+"%")};
+const pedir=()=>{if(!pend){pend=true;requestAnimationFrame(mover)}};
+addEventListener("scroll",pedir,{passive:true});addEventListener("resize",pedir);
+if(window.ResizeObserver)new ResizeObserver(pedir).observe(document.body);
+pedir()})();
+</script>
 </body>
 </html>
